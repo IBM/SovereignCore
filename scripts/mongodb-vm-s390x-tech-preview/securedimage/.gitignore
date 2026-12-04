@@ -1,0 +1,30 @@
+# Build output - qcow2 files are large binary artefacts
+output/
+*.qcow2
+*.raw
+*.img
+*.iso
+
+# Logs and generated files
+*.log
+logs/
+Containerfile.disk
+
+# Local configuration (may contain site-specific values)
+config.env
+
+# BIB / podman working directories
+osbuild-store/
+osbuild-tmp/
+.podman/
+
+# Editor / OS noise
+.DS_Store
+__pycache__/
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+.idea/
+.vscode/

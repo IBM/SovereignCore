@@ -1,0 +1,935 @@
+{
+  "name": "ISCF_MONGODB_Control_Workflow",
+  "path": "/User/IBM_Sovereign_Controls_Framework_Automation/ISCF_MONGODB_Control_Workflow",
+  "__TENANT_NAMESPACE__": "node",
+  "hash": "hYNi8JTFtXdUFxpk9LJrQJzXgY8mlOo7WuDB/V0+1Qo=",
+  "variables": [
+    {
+      "name": "pliant_auth",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"compliance-center-system/concert_workflows_auth\""
+    },
+    {
+      "name": "concert_workflows_auth",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"compliance-center-system/concert_workflows_auth\""
+    },
+    {
+      "name": "cluster_host",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"__CLUSTER_HOST__\""
+    },
+    {
+      "name": "cluster_auth",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"__CLUSTER_AUTH_SECRET__\""
+    },
+    {
+      "name": "bearer_token",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"__BEARER_TOKEN_SECRET__\""
+    },
+    {
+      "name": "ansible_auth",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"__ANSIBLE_AUTH_SECRET__\""
+    },
+    {
+      "name": "concert_auth_key",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"compliance-center-system/concertAPIKeyAuth\""
+    },
+    {
+      "name": "isOcp",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "boolean"
+      },
+      "value": "true"
+    },
+    {
+      "name": "environment",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"__ENVIRONMENT__\""
+    },
+    {
+      "name": "profile_name",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"MongoDB Sovereign Profile\""
+    },
+    {
+      "name": "sovereign_cidr",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"10.0.0.0/8\""
+    },
+    {
+      "name": "approved_ntp_sources",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[\"clock.redhat.com\",\"time.cloudflare.com\",\"ntp.ubuntu.com\",\"0.rhel.pool.ntp.org\",\"1.rhel.pool.ntp.org\",\"2.rhel.pool.ntp.org\",\"3.rhel.pool.ntp.org\"]"
+    },
+    {
+      "name": "mongodb_vm_ssh_auth",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"__MONGODB_VM_SSH_AUTH__\""
+    },
+    {
+      "name": "ssh_enabled",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "boolean"
+      },
+      "value": "true"
+    },
+    {
+      "name": "mongodb_namespace",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"platform\""
+    },
+    {
+      "name": "mongodb_instance_name",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"__MONGODB_INSTANCE_NAME__\""
+    },
+    {
+      "name": "mongodb_results_cm_name",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"s390x-mongovm-compliance-results\""
+    },
+    {
+      "name": "mongodb_instance_id",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"__MONGODB_INSTANCE_ID__\""
+    },
+    {
+      "name": "mongodb_storage_class",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"ceph-rbd\""
+    },
+    {
+      "name": "mongodb_backup_secret_name",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"mongodb-backup-secret\""
+    },
+    {
+      "name": "mongodb_backup_pipeline_name",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"mongodb-backup-pipeline\""
+    },
+    {
+      "name": "vault_namespace",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"vault\""
+    },
+    {
+      "name": "vault_config",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[{\"namespace\":\"vault\",\"service_name\":\"vault\",\"secret_name\":\"vault-prod-init\",\"policies\":[\"mongodb-kmip-policy\"],\"roles\":[\"mongodb-kmip-role\"]}]"
+    },
+    {
+      "name": "approved_jurisdictions",
+      "required": true,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[\"eu-de\"]"
+    },
+    {
+      "name": "weak_ciphers_list",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[\"TLS_RSA_WITH_RC4_128_SHA\",\"TLS_RSA_WITH_3DES_EDE_CBC_SHA\",\"TLS_RSA_WITH_NULL_SHA\",\"TLS_RSA_WITH_NULL_MD5\"]"
+    },
+    {
+      "name": "msp_user_manager_namespace",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"msp-ui\""
+    },
+    {
+      "name": "sovereign_ui_secret_name",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"msp-ui-secret\""
+    },
+    {
+      "name": "sovereign_ui_config_name",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"msp-ui-config\""
+    },
+    {
+      "name": "sovereign_xpm_container",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"xpm-session-recorder\""
+    },
+    {
+      "name": "ivia_msp_isvd_configmap_name",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"mongodb-config\""
+    },
+    {
+      "name": "msp_secret_name",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"mongodb-backup-secret\""
+    },
+    {
+      "name": "sovereign_CIDR",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"10.0.0.0/8\""
+    },
+    {
+      "name": "iscf_flow_targets",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[{\"folder\": \"ISCF-DR-01: Region_Data_Residency_Sovereignty\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-DR-02: Derived_and_Temporary_Data_Residency\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-DR-03: Network_Egress_Sovereignty\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-DR-04: Inter_Namespace_Data_Flow_Control\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-DR-07: Encryption_of_data_in_transit\", \"name\": \"main\"}, {\"folder\": \"ISCF-DR-09 Cross-Tenant Data Exposure Prevention\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-DR-10: Metadata and Telemetry Residency\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-IA-01: MSP-Controlled-IAM\", \"name\": \"Main_Flow\"}, {\"folder\": \"ISCF-IA-04: Account Lifecycle Monitoring\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-CR-01: MSP-Controlled Encryption Keys\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-CR-02: Key Ownership Validation workflow\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-CR-03: Approved Cryptographic Algorithms & Cipher Governance\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-SC-04: Automated Configuration & Baseline Enforcement\", \"name\": \"main_flow\"}, {\"folder\": \"ISCF-GOV-01: Regional Sovereignty Control Ownership\", \"name\": \"GOV01_Catalog_Checks\"}]"
+    },
+    {
+      "name": "iscf_control_ids",
+      "required": false,
+      "isInput": true,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[\"ISCF-AI-03\", \"ISCF-AI-04\", \"ISCF-CR-01\", \"ISCF-CR-03\", \"ISCF-CR-04\", \"ISCF-DR-02\", \"ISCF-DR-03\", \"ISCF-DR-04\", \"ISCF-DR-06\", \"ISCF-DR-07\", \"ISCF-DR-09\", \"ISCF-DR-10\", \"ISCF-GOV-01\", \"ISCF-IA-01\", \"ISCF-IA-03\", \"ISCF-IA-04\", \"ISCF-MI-01\", \"ISCF-SC-04\"]"
+    },
+    {
+      "name": "mongodb_folder_path",
+      "required": false,
+      "isInput": false,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"\""
+    },
+    {
+      "name": "folder_path_parallel_flows",
+      "required": false,
+      "isInput": false,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"\""
+    },
+    {
+      "name": "folder_path_sequential_flows",
+      "required": false,
+      "isInput": false,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"\""
+    },
+    {
+      "name": "sub_folders_parallel",
+      "required": false,
+      "isInput": false,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"\""
+    },
+    {
+      "name": "sub_folders_sequential",
+      "required": false,
+      "isInput": false,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[]"
+    },
+    {
+      "name": "username",
+      "required": false,
+      "isInput": false,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "string"
+      },
+      "value": "\"compliance-center-system\""
+    },
+    {
+      "name": "uuids",
+      "required": false,
+      "isInput": false,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[]"
+    },
+    {
+      "name": "uuid_iterator",
+      "required": false,
+      "isInput": false,
+      "isOutput": false,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "number"
+      },
+      "value": "0"
+    },
+    {
+      "name": "aggregated_results",
+      "required": false,
+      "isInput": false,
+      "isOutput": true,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[]"
+    },
+    {
+      "name": "errors",
+      "required": false,
+      "isInput": false,
+      "isOutput": true,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "array"
+      },
+      "value": "[]"
+    },
+    {
+      "name": "ssh_results",
+      "required": false,
+      "isInput": false,
+      "isOutput": true,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "object"
+      },
+      "value": "{}"
+    },
+    {
+      "name": "mongodb_assessment_result",
+      "required": false,
+      "isInput": false,
+      "isOutput": true,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "object"
+      },
+      "value": "{}"
+    },
+    {
+      "name": "vm_assessment_result",
+      "required": false,
+      "isInput": false,
+      "isOutput": true,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "object"
+      },
+      "value": "{}"
+    },
+    {
+      "name": "iscf_assessment_result",
+      "required": false,
+      "isInput": false,
+      "isOutput": true,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "object"
+      },
+      "value": "{}"
+    },
+    {
+      "name": "concert_upload_result",
+      "required": false,
+      "isInput": false,
+      "isOutput": true,
+      "level": "INTERMEDIATE",
+      "type": {
+        "type": "any"
+      },
+      "value": "\"\""
+    }
+  ],
+  "blocks": [
+    {
+      "action": "system/Common/Context",
+      "name": "Context"
+    },
+    {
+      "action": "assign",
+      "name": "Assign_Username",
+      "skipped": true,
+      "variable": "$username",
+      "value": "$Context.result.userName"
+    },
+    {
+      "action": "assign",
+      "name": "Assign_MongoFolderPath",
+      "variable": "$mongodb_folder_path",
+      "value": "`/${$Context.result.flowPath.split('/').slice(1, -1).join('/')}/`"
+    },
+    {
+      "action": "assign",
+      "name": "Assign_ParallelFolderPath",
+      "variable": "$folder_path_parallel_flows",
+      "value": "`/${$Context.result.flowPath.split('/').slice(1, -1).join('/')}/ISCF_Controls_Parallel_Execution/`"
+    },
+    {
+      "action": "assign",
+      "name": "Assign_SequentialFolderPath",
+      "variable": "$folder_path_sequential_flows",
+      "value": "`/${$Context.result.flowPath.split('/').slice(1, -1).join('/')}/ISCF_Controls_Sequential_Execution/`"
+    },
+    {
+      "action": "comment",
+      "value": "=== Generate UUIDs inline (no relative path dependency) ==="
+    },
+    {
+      "action": "while",
+      "name": "GenerateUUIDs",
+      "condition": "$uuid_iterator < 15",
+      "blocks": [
+        {
+          "action": "system/Common/Cryptography/Random UUID v4",
+          "name": "RandomUUID"
+        },
+        {
+          "action": "system/Common/Array/Array Push",
+          "name": "PushUUID",
+          "inputs": [
+            {
+              "name": "array",
+              "value": "$uuids"
+            },
+            {
+              "name": "item",
+              "value": "$RandomUUID.result"
+            }
+          ]
+        },
+        {
+          "action": "assign",
+          "name": "IncrementUUID",
+          "variable": "$uuid_iterator",
+          "value": "$uuid_iterator + 1"
+        }
+      ]
+    },
+    {
+      "action": "comment",
+      "value": "=== SPLIT: Branch 1 = ISCF cluster flows (no SSH) | Branch 2 = SSH in-guest checks ==="
+    },
+    {
+      "name": "Split_ISCF_And_SSH",
+      "action": "split",
+      "branches": [
+        {
+          "blocks": [
+            {
+              "action": "comment",
+              "value": "--- Branch 1: list the ISCF Parallel and Sequential folders under this flow's folder, keep only the control folders in iscf_control_ids, then trigger their flows ---"
+            },
+            {
+              "action": "system/IBM/Concert Workflows/Folder Controller/Get the Contents of a Folder With Folder Path Parameter for the Specified User",
+              "name": "GetRootFolderContents",
+              "inputs": [
+                {
+                  "name": "userName",
+                  "value": "$username"
+                },
+                {
+                  "name": "folder",
+                  "value": "$folder_path_parallel_flows"
+                }
+              ]
+            },
+            {
+              "action": "system/IBM/Concert Workflows/Folder Controller/Get the Contents of a Folder With Folder Path Parameter for the Specified User",
+              "name": "GetSequentialFolderContents",
+              "inputs": [
+                {
+                  "name": "userName",
+                  "value": "$username"
+                },
+                {
+                  "name": "folder",
+                  "value": "$folder_path_sequential_flows"
+                }
+              ]
+            },
+            {
+              "action": "assign",
+              "name": "Assign_Subfolders",
+              "variable": "$sub_folders_parallel",
+              "value": "$GetRootFolderContents.result.folders"
+            },
+            {
+              "action": "assign",
+              "name": "Assign_SequentialSubfolders",
+              "variable": "$sub_folders_sequential",
+              "value": "$GetSequentialFolderContents.result.folders"
+            },
+            {
+              "name": "Function_Select_ISCF_Folders",
+              "function": "const ids = Array.isArray($iscf_control_ids) ? $iscf_control_ids : [];\nconst par = Array.isArray($sub_folders_parallel) ? $sub_folders_parallel : [];\nconst seq = Array.isArray($sub_folders_sequential) ? $sub_folders_sequential : [];\nfunction matches(name, id) {\n    return name.indexOf(id + ':') === 0 || name.indexOf(id + ' ') === 0;\n}\nconst selected = par.concat(seq).filter(function (f) {\n    const n = (f && f.name) || '';\n    return ids.some(function (id) { return matches(n, id); });\n});\nconst missing = ids.filter(function (id) {\n    return !selected.some(function (f) { return matches(f.name || '', id); });\n});\n$sub_folders_parallel = selected;\nif (missing.length > 0) {\n    $errors = ($errors || []).concat([{ flow: 'ISCF folder selection', error: 'No ISCF control folder found for: ' + missing.join(', ') }]);\n}"
+            },
+            {
+              "action": "foreach-parallel",
+              "name": "ForEach_ISCF_Folder",
+              "list": "$sub_folders_parallel",
+              "blocks": [
+                {
+                  "action": "system/IBM/Concert Workflows/Folder Controller/Get the Contents of a Folder With Folder Path Parameter for the Specified User",
+                  "name": "GetNestedFolderContent",
+                  "inputs": [
+                    {
+                      "name": "userName",
+                      "value": "$username"
+                    },
+                    {
+                      "name": "folder",
+                      "value": "$ForEach_ISCF_Folder.item.path"
+                    }
+                  ]
+                },
+                {
+                  "action": "foreach-parallel",
+                  "name": "ForEach_ISCF_Flow",
+                  "list": "$GetNestedFolderContent.result.flows",
+                  "blocks": [
+                    {
+                      "action": "try",
+                      "name": "Try_ISCF",
+                      "try": [
+                        {
+                          "action": "system/IBM/Concert Workflows/Trigger Controller/Trigger a Flow With Folder Path and Flow Name Parameters for the Specified User",
+                          "name": "Trigger_ISCF_Flow",
+                          "inputs": [
+                            {
+                              "name": "userName",
+                              "value": "$username"
+                            },
+                            {
+                              "name": "folder",
+                              "value": "$ForEach_ISCF_Folder.item.path"
+                            },
+                            {
+                              "name": "name",
+                              "value": "$ForEach_ISCF_Flow.item.name"
+                            },
+                            {
+                              "name": "sync",
+                              "value": "true"
+                            },
+                            {
+                              "name": "params",
+                              "value": "{\n    ansible_auth: $ansible_auth,\n    cluster_host: $cluster_host,\n    cluster_auth: $cluster_auth,\n    bearer_token: $bearer_token,\n    isOcp: $isOcp,\n    concert_auth_key: $concert_auth_key,\n    environment: $environment,\n    profile_name: $profile_name,\n    sovereign_cidr: $sovereign_cidr,\n    block_storage_class: $mongodb_storage_class,\n    data_type: 'compliance_posture',\n    instance_id: $mongodb_instance_id,\n    vault_config: $vault_config,\n    namespace: $mongodb_namespace,\n    namespace_name: $mongodb_namespace,\n    target_namespace: $mongodb_namespace,\n    target_namespaces: [$mongodb_namespace],\n    namespaces_to_check: [$mongodb_namespace],\n    namespaces: [$mongodb_namespace],\n    k8s_config_namespace: $mongodb_namespace,\n    kms_type: $vault_namespace,\n    sovereign_ivia_namespaces: [$mongodb_namespace],\n    weak_Ciphers_approved_algo: $weak_ciphers_list,\n    minimum_tls_version: 'VersionTLS12',\n    expiry_warning_days: 30,\n    logging_namespaces: [$mongodb_namespace],\n    monitoring_namespaces: [$mongodb_namespace],\n    ignored_namespaces_for_network_policies: [],\n    ignored_firewall_namespaces: [],\n    pipelines_namespace: $mongodb_namespace,\n    AllowedTLSVersions: ['VersionTLS12','VersionTLS13'],\n    AllowedCipherNames: ['TLS_AES_256_GCM_SHA384','TLS_CHACHA20_POLY1305_SHA256','TLS_AES_128_GCM_SHA256'],\n    backup_secret_name: $mongodb_backup_secret_name,\n    backup_pipeline_name: $mongodb_backup_pipeline_name,\n    approved_jurisdictions: $approved_jurisdictions,\n    review_window_days: 30,\n    input_json: {},\n    auth: $cluster_auth,\n    ocp_auth: $cluster_auth,\n    ocpauth: $cluster_auth,\n    cluster_bearer_auth: $bearer_token,\n    bearer_auth: $bearer_token,\n    ocp_bearer_auth: $bearer_token,\n    ocp_bearer_token: $bearer_token,\n    Authkey: $concert_auth_key,\n    authkey: $concert_auth_key,\n    'Auth key': $concert_auth_key,\n    vault_namespace: $vault_namespace,\n    CIDR_Range: $sovereign_cidr,\n    cluster_namespace: $mongodb_namespace,\n    ivia_namespace: $mongodb_namespace,\n    sovereign_ui_namespace: $mongodb_namespace,\n    mspui_secret: 'msp-ui-secret',\n    configmap_name: 'mongodb-config',\n    secret_name: 'mongodb-ha-secure5-mongodb-creds',\n    container_name: 'mongodb',\n    scope_collection_type: 'namespace',\n    scope_id: $mongodb_namespace,\n    pliant_auth: $pliant_auth,\n    username: $username,\n    msp_user_manager_namespace: $mongodb_namespace\n}"
+                            }
+                          ]
+                        },
+                        {
+                          "action": "if",
+                          "name": "If_ISCF_Error",
+                          "condition": "!!$Trigger_ISCF_Flow.result[\"$error\"]",
+                          "then": [
+                            {
+                              "action": "system/Common/Array/Array Push",
+                              "name": "Push_ISCF_Error",
+                              "inputs": [
+                                {
+                                  "name": "array",
+                                  "value": "$errors"
+                                },
+                                {
+                                  "name": "item",
+                                  "value": "{ flow: $ForEach_ISCF_Folder.item.name, error: $Trigger_ISCF_Flow.result[\"$error\"] }"
+                                }
+                              ]
+                            }
+                          ],
+                          "else": [
+                            {
+                              "action": "system/Common/Array/Array Push",
+                              "name": "Push_ISCF_Result",
+                              "inputs": [
+                                {
+                                  "name": "array",
+                                  "value": "$aggregated_results"
+                                },
+                                {
+                                  "name": "item",
+                                  "value": "{ folder: $ForEach_ISCF_Folder.item.name, result: $Trigger_ISCF_Flow.result }"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "catch": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "blocks": [
+            {
+              "action": "comment",
+              "value": "--- Branch 2: SSH in-guest MongoDB checks ---"
+            },
+            {
+              "action": "if",
+              "name": "If_SSH_Enabled",
+              "condition": "$ssh_enabled === true",
+              "then": [
+                {
+                  "action": "system/Common/HTTP/HTTP Request",
+                  "name": "Fetch_VM_Results",
+                  "inputs": [
+                    {
+                      "name": "method",
+                      "value": "\"GET\""
+                    },
+                    {
+                      "name": "host",
+                      "value": "$cluster_host"
+                    },
+                    {
+                      "name": "protocol",
+                      "value": "\"https\""
+                    },
+                    {
+                      "name": "path",
+                      "value": "\"/api/v1/namespaces/\" + $mongodb_namespace + \"/configmaps/\" + $mongodb_results_cm_name"
+                    },
+                    {
+                      "name": "authKey",
+                      "value": "$bearer_token"
+                    }
+                  ]
+                },
+                {
+                  "name": "Function_Parse_VM_Checks",
+                  "function": "const cmData = ($Fetch_VM_Results && $Fetch_VM_Results.result && $Fetch_VM_Results.result.data) || {};\nconst checkIds = [\"mdb_auth_01\", \"mdb_auth_02\", \"mdb_enc_02\", \"mdb_enc_03\", \"mdb_aud_01\", \"mdb_aud_02\", \"mdb_aud_03\", \"mdb_net_01\", \"mdb_rbac_01\", \"mdb_rbac_02\", \"mdb_virt_03\", \"mdb_s390x_01\"];\nconst perVm = {};\nfor (const key of Object.keys(cmData)) {\n    const m = key.match(/^(.+)-ssh\\.txt$/);\n    if (!m) continue;\n    const vm = m[1];\n    const text = String(cmData[key] || '');\n    const statusByCheck = {};\n    for (const id of checkIds) {\n        const re = new RegExp('^(PASS|FAIL)\\\\s+' + id + '\\\\s*$', 'm');\n        const hit = text.match(re);\n        statusByCheck[id] = hit ? hit[1] : 'MISSING';\n    }\n    perVm[vm] = statusByCheck;\n}\n$ssh_results = perVm;\n"
+                }
+              ],
+              "else": [
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_auth_01_fail",
+                  "variable": "$ssh_results.mdb_auth_01",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_auth_02_fail",
+                  "variable": "$ssh_results.mdb_auth_02",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_enc_02_fail",
+                  "variable": "$ssh_results.mdb_enc_02",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_enc_03_fail",
+                  "variable": "$ssh_results.mdb_enc_03",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_aud_01_fail",
+                  "variable": "$ssh_results.mdb_aud_01",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_aud_02_fail",
+                  "variable": "$ssh_results.mdb_aud_02",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_aud_03_fail",
+                  "variable": "$ssh_results.mdb_aud_03",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_net_01_fail",
+                  "variable": "$ssh_results.mdb_net_01",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_rbac_01_fail",
+                  "variable": "$ssh_results.mdb_rbac_01",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_rbac_02_fail",
+                  "variable": "$ssh_results.mdb_rbac_02",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_virt_03_fail",
+                  "variable": "$ssh_results.mdb_virt_03",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                },
+                {
+                  "action": "assign",
+                  "name": "Assign_mdb_s390x_01_fail",
+                  "variable": "$ssh_results.mdb_s390x_01",
+                  "value": "\"Result : FAIL - VM not reachable: ssh_enabled=false (no IP assigned yet)\""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "action": "comment",
+      "value": "=== PHASE 2: Build OSCAL assessment result combining SSH and ISCF checks ==="
+    },
+    {
+      "name": "Function_Build_Combined_Assessment",
+      "function": "function genUuid(seed) {\n    var hex = \"0123456789abcdef\";\n    var h = 0x811c9dc5;\n    for (var i = 0; i < seed.length; i++) {\n        h ^= seed.charCodeAt(i);\n        h = Math.imul(h, 0x01000193);\n    }\n    var res = \"\";\n    var template = \"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\";\n    for (var j = 0; j < template.length; j++) {\n        var c = template[j];\n        if (c === \"-\") {\n            res += \"-\";\n        } else {\n            h = Math.imul(h ^ (j + 1), 0x01000193);\n            var r = (Math.abs(h) + (j * 13)) % 16;\n            var v = c === \"x\" ? r : ((r & 0x3) | 0x8);\n            res += hex[v];\n        }\n    }\n    return res;\n}\nfunction getStatus(output) {\n    if (!output) return \"fail\";\n    return /Result\\s*:\\s*FAIL/i.test(output) ? \"fail\" : \"pass\";\n}\nconst AR_NS = \"https://oscal-compass.github.io/compliance-trestle/schemas/oscal/ar/OpenSCAP\";\nconst now = new Date().toISOString();\nconst targetEnv = $environment || \"production-platform\";\nconst profileId = $profile_name || \"mongodb-workflow\";\nconst resultUuid = genUuid(\"result_\" + now);\nconst compUuid = \"__SOFTWARE_UUID__\";\nconst valUuid = \"__VALIDATION_UUID__\";\nconst platUuid = \"__PLATFORM_UUID__\";\n\nconst sshChecks = [\n    { id: \"verify_scram_sha256_enforced\", desc: \"SCRAM-SHA-256 Enforced (mongod.conf)\", src: \"mdb_auth_01\" },\n    { id: \"verify_no_anonymous_users\", desc: \"No Anonymous Access (empty username scan)\", src: \"mdb_auth_02\" },\n    { id: \"verify_wiredtiger_encryption_at_rest\", desc: \"WiredTiger Encryption at Rest\", src: \"mdb_enc_02\" },\n    { id: \"verify_kmip_key_age_under_365_days\", desc: \"KMIP Key Rotation (<365 days)\", src: \"mdb_enc_03\" },\n    { id: \"verify_audit_log_destination_set\", desc: \"Audit Log Destination Set\", src: \"mdb_aud_01\" },\n    { id: \"verify_audit_authorization_success\", desc: \"Admin Operations Logged\", src: \"mdb_aud_02\" },\n    { id: \"verify_log_retention_90_days\", desc: \"Log Retention >= 90 Days\", src: \"mdb_aud_03\" },\n    { id: \"verify_bindip_not_wildcard\", desc: \"bindIp Check\", src: \"mdb_net_01\" },\n    { id: \"verify_no_overprivileged_db_users\", desc: \"Least-Privilege DB Roles\", src: \"mdb_rbac_01\" },\n    { id: \"verify_no_root_role_production\", desc: \"No Root Role in Production\", src: \"mdb_rbac_02\" },\n    { id: \"verify_guest_os_cis_level1_baseline\", desc: \"Guest OS CIS Baseline Hardened\", src: \"mdb_virt_03\" },\n    { id: \"verify_cpacf_active\", desc: \"IBM Z CPACF Hardware Crypto Active\", src: \"mdb_s390x_01\" }\n];\nconst sshVms = $ssh_results ? Object.keys($ssh_results).sort() : [];\nconst sshTargets = [];\nfor (const vm of sshVms) {\n    for (const chk of sshChecks) {\n        sshTargets.push({ vm: vm, id: chk.id + \"@\" + vm, desc: chk.desc + \" [\" + vm + \"]\", res: $ssh_results[vm][chk.src] });\n    }\n}\n\nconst inventoryItems = [];\nconst allObs = [];\nconst processedChecks = {};\n\nfor (var i = 0; i < sshTargets.length; i++) {\n    var chk = sshTargets[i];\n    var invId = genUuid(\"inv_ssh_\" + chk.id);\n    var obsId = genUuid(\"obs_ssh_\" + chk.id);\n    var status = chk.res === \"PASS\" ? \"pass\" : \"fail\";\n    processedChecks[chk.id] = true;\n    \n    inventoryItems.push({\n        uuid: invId,\n        description: chk.desc,\n        props: [\n            { name: \"target\", ns: AR_NS, value: targetEnv },\n            { name: \"target_type\", ns: AR_NS, value: \"MongoDB EA Sovereign Compliance\" },\n            { name: \"file_path\", ns: AR_NS, value: \"mongodb-ea/\" + chk.id + \".yaml\" },\n            { name: \"finding_count\", ns: AR_NS, value: status === \"pass\" ? \"0\" : \"1\" }\n        ],\n        \"implemented-components\": [{ \"component-uuid\": compUuid }]\n    });\n    \n    allObs.push({\n        uuid: obsId,\n        description: \"Compliance check for MongoDB EA Sovereign: \" + chk.id,\n        props: [\n            { name: \"idref\", ns: AR_NS, value: chk.id },\n            { name: \"result\", ns: AR_NS, value: status },\n            { name: \"time\", ns: AR_NS, value: now },\n            { name: \"severity\", ns: AR_NS, value: \"high\" }\n        ],\n        methods: [\"TEST-AUTOMATED\"],\n        subjects: [{ \"subject-uuid\": invId, type: \"inventory-item\" }],\n        });\n}\n\nif ($aggregated_results && Array.isArray($aggregated_results)) {\n    for (var j = 0; j < $aggregated_results.length; j++) {\n        var iscf = $aggregated_results[j];\n        if (iscf.result && iscf.result.assessment_result && Array.isArray(iscf.result.assessment_result.results)) {\n            var innerRes = iscf.result.assessment_result.results[0];\n            if (innerRes && Array.isArray(innerRes.observations)) {\n                for (var k = 0; k < innerRes.observations.length; k++) {\n                    var obs = innerRes.observations[k];\n                    var idref = \"\";\n                    var resultVal = \"fail\";\n                    if (obs.props) {\n                        for (var p = 0; p < obs.props.length; p++) {\n                            if (obs.props[p].name === \"idref\") { idref = obs.props[p].value; }\n                            if (obs.props[p].name === \"result\") { \n                                resultVal = (obs.props[p].value === \"pass\" || obs.props[p].value === \"Passed\") ? \"pass\" : \"fail\"; \n                            }\n                        }\n                    }\n                    if (!idref) idref = \"iscf_check_\" + j + \"_\" + k;\n                    processedChecks[idref] = true;\n                    var invId = genUuid(\"inv_iscf_\" + idref);\n                    var obsId = genUuid(\"obs_iscf_\" + idref);\n                    \n                    inventoryItems.push({\n                        uuid: invId,\n                        description: obs.description || idref,\n                        props: [\n                            { name: \"target\", ns: AR_NS, value: targetEnv },\n                            { name: \"target_type\", ns: AR_NS, value: \"MongoDB EA Sovereign Compliance\" },\n                            { name: \"file_path\", ns: AR_NS, value: \"mongodb-ea/\" + idref + \".yaml\" },\n                            { name: \"finding_count\", ns: AR_NS, value: resultVal === \"pass\" ? \"0\" : \"1\" }\n                        ],\n                        \"implemented-components\": [{ \"component-uuid\": compUuid }]\n                    });\n                    \n                    allObs.push({\n                        uuid: obsId,\n                        description: obs.description || (\"Compliance check for MongoDB EA Sovereign: \" + idref),\n                        props: [\n                            { name: \"idref\", ns: AR_NS, value: idref },\n                            { name: \"result\", ns: AR_NS, value: resultVal },\n                            { name: \"time\", ns: AR_NS, value: now },\n                            { name: \"severity\", ns: AR_NS, value: \"high\" }\n                        ],\n                        methods: [\"TEST-AUTOMATED\"],\n                        subjects: [{ \"subject-uuid\": invId, type: \"inventory-item\" }]});\n                }\n            }\n        }\n    }\n}\n\n\n$mongodb_assessment_result = {\n    \"assessment-results\": {\n        uuid: resultUuid,\n        metadata: {\n            title: \"MongoDB EA Sovereign Compliance Results\",\n            \"last-modified\": now,\n            version: \"1.0.0\",\n            \"oscal-version\": \"1.0.4\"\n        },\n        results: [{\n            uuid: resultUuid,\n            title: \"MongoDB EA Sovereign Compliance Results\",\n            description: \"MongoDB EA sovereign compliance assessment results.\",\n            start: now,\n            end: now,\n            \"local-definitions\": {\n                components: [{\n                    uuid: compUuid,\n                    description: \"MongoDB EA sovereign compliance assessment results.\",\n                    status: { state: \"operational\" },\n                    title: \"MongoDB Software\",\n                    type: \"system\"\n                }],\n                \"inventory-items\": inventoryItems,\n                \"assessment-assets\": {\n                    components: [{\n                        uuid: valUuid,\n                        type: \"Validator\",\n                        title: \"MongoDB Validation\",\n                        description: \"Automated validation compliance\",\n                        props: [\n                            { name: \"scanner_name\", ns: AR_NS, value: \"MongoDB Validation\" },\n                            { name: \"scanner_version\", ns: AR_NS, value: \"2.0.0\" },\n                            { name: \"scan_method\", ns: AR_NS, value: \"checks\" },\n                            { name: \"version\", ns: AR_NS, value: \"0.0.1\" },\n                            { name: \"id\", ns: AR_NS, value: profileId }\n                        ],\n                        status: { state: \"operational\" }\n                    }],\n                    \"assessment-platforms\": [{ uuid: platUuid }]\n                }\n            },\n            \"reviewed-controls\": { \"control-selections\": [{}] },\n            observations: allObs\n        }]\n    }\n};"
+    },
+    {
+      "action": "comment",
+      "value": "=== PHASE 3: Upload MongoDB assessment to Concert ==="
+    },
+    {
+      "action": "system/IBM/Concert v2/Import Data/Upload Files to Concert",
+      "name": "Upload_MongoDB_Assessment",
+      "inputs": [
+        {
+          "name": "authKey",
+          "value": "$concert_auth_key"
+        },
+        {
+          "name": "file",
+          "value": "{\n    \"filename\": JSON.stringify($mongodb_assessment_result),\n    \"data_type\": \"compliance_posture\"\n}"
+        },
+        {
+          "name": "fileType",
+          "value": "\"json\""
+        }
+      ]
+    },
+    {
+      "action": "assign",
+      "name": "Assign_Final",
+      "variable": "$concert_upload_result",
+      "value": "{ assessment_upload: $Upload_MongoDB_Assessment.result }"
+    }
+  ],
+  "meta": {
+    "lastUpdated": 1794378514911,
+    "layout": "flow",
+    "updatedByUsername": "__UPDATED_BY_USER__",
+    "numberOfBlocks": 71,
+    "version": 5
+  }
+}
