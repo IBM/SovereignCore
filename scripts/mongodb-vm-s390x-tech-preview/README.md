@@ -3,9 +3,9 @@
 ## 1. Overview
 
 > [!IMPORTANT]
-> This document applies to IBM Sovereign Core 1.3. Deploying MongoDB Enterprise Advanced (EA) virtual machines on IBM LinuxONE (s390x) is a technology preview.
+> This document applies to IBM Sovereign Core 1.3. Deploying MongoDB Enterprise Advanced (EA) virtual machines on IBM LinuxONE is a technology preview.
 
-This tech preview adds a hardened MongoDB EA virtual machine (VM) to the IBM Sovereign Core catalog and runs the VMs on an IBM LinuxONE (s390x) cluster. The Sovereign Core control plane stays on x86_64. This document gives the procedure in outline; the step-by-step commands are in the [Deployment guide](./docs/deployment-guide.md).
+This tech preview adds a hardened MongoDB EA virtual machine (VM) to the IBM Sovereign Core catalog and runs the VMs on an IBM LinuxONE cluster. The Sovereign Core control plane stays on x86_64. This document gives the procedure in outline; the step-by-step commands are in the [Deployment guide](./docs/deployment-guide.md).
 
 <!-- Architecture diagram: to be added. -->
 
