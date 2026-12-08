@@ -80,10 +80,10 @@ sudo make push REGISTRY=<custom-artifactory-host> REGISTRY_NAMESPACE=<namespace>
 
 ### 2.2 Package and push the Helm chart
 
-The MongoDB VM Helm chart is in `components/software/open-source/mongodb-s390x` in the [sovereign-core-catalog](https://github.com/IBM/sovereign-core-catalog) repository. Clone the repository, then package the chart and push it to your Artifactory. You need Helm 3.8 or later.
+The MongoDB VM Helm chart is in the [`chart`](../chart) folder of this repository. Package the chart and push it to your Artifactory. You need Helm 3.8 or later.
 
 ```bash
-cd components/software/open-source/mongodb-s390x
+cd scripts/mongodb-vm-s390x-tech-preview
 
 # 1. Package the chart (name and version come from chart/Chart.yaml)
 rm -f chart/mongodb-vm-*.tgz
@@ -101,6 +101,7 @@ echo "$REGISTRY_PASSWORD" | helm registry login "$REGISTRY" \
   --username "$REGISTRY_USERNAME" --password-stdin
 
 # 4. Push (Helm appends the chart name: oci://$REGISTRY/$NAMESPACE/mongodb-vm:$CHART_VERSION)
+#    Any OCI-compliant registry works; REGISTRY and NAMESPACE are placeholders.
 helm push chart/mongodb-vm-$CHART_VERSION.tgz "oci://$REGISTRY/$NAMESPACE"
 
 # 5. Verify
@@ -111,16 +112,24 @@ If the registry uses a self-signed certificate, add `--ca-file` to the `helm reg
 
 ### 2.3 Set the chart and image locations in metadata.yaml
 
-In `components/software/open-source/mongodb-s390x/catalog/metadata.yaml`, point `sourceRepo` and `sourceVersion` at the chart that you pushed, and set the image source (your Artifactory) and destination (the internal Quay registry):
+The catalog entry for the service is in `components/software/open-source/mongodb-s390x` in the [sovereign-core-catalog](https://github.com/IBM/sovereign-core-catalog) repository. The chart itself is not stored there; the entry refers to the chart that you pushed in 2.2.
+
+In `components/software/open-source/mongodb-s390x/catalog/metadata.yaml`, set:
+
+- `sourceRepo`: the registry location of the chart that you pushed (for example, `oci://$REGISTRY/$NAMESPACE/mongodb-vm`)
+- `sourceVersion`: the chart version (`version` in `chart/Chart.yaml`)
+- `images[].source`: the location of the MongoDB ContainerDisk image that you pushed in 2.1
+
+Leave `images[].destination` as it is. It is the reference path under which the image is mirrored into the internal Quay registry (`<internal-quay>/sovcloud/<destination>`) when the service is onboarded.
 
 ```yaml
-name: mongodbvm
 sourceType: helm-registry
-sourceRepo: <custom-artifactory>/mongodbhelm/mongodb-vm
+sourceRepo: oci://<custom-artifactory>/<org>/<path>/mongodb-vm
 sourceVersion: "<chart-version>"
+name: mongodbvm
 images:
-  - source: "<custom-artifactory>/mongodb-ea-bootc/mongodb-ea-bootc-containerdisk:8.0-s390x"
-    destination: "<sc-internal-quay>/mongodb-ea-bootc/mongodb-ea-bootc-containerdisk:8.0-s390x"
+  - source: "<custom-artifactory>/<org>/<path>/mongodb-ea-bootc-containerdisk:8.0-s390x"
+    destination: "<internal-quay>/mongodb-ea-bootc/mongodb-ea-bootc-containerdisk:8.0-s390x"
 ```
 
 ### 2.4 Mirror the images
@@ -148,42 +157,13 @@ Download `import.sh` and `import.env.example` from the [scripts](https://github.
 
 The script fetches the chart and `schema.json`, mirrors the s390x ContainerDisk into the internal Quay registry, creates the `BYOPTemplate` in `byop-service-broker`, registers the service in the catalog with its Vault secrets, and sets up GitOps (`byop-gitops-ssh`) and ACM placement (`byop-image-mirror-placement`).
 
-## 3. Import the LinuxONE cluster
+## 3. Set up the LinuxONE tenant cluster
 
-### 3.1 Set up Vault
+### 3.1 Create the tenant
 
-Set up Vault on the LinuxONE cluster before you import the cluster. Vault issues the certificates for MongoDB TLS. TLS is off by default (`compliance.tls.enabled: false`). When TLS is on, MongoDB runs with `requireTLS`, using certificates issued by a Vault PKI on the LinuxONE cluster. Each VM fetches its certificate at first boot, before `mongod` starts, and a daily timer renews it when 7 or fewer days of validity remain.
+Create the tenant. See [Creating and managing tenant accounts](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-creating-managing-tenant-accounts). Then set up a Quay access token for the tenant owner. See [Setting up a container registry for tenants](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-setting-up-container-registry-tenants).
 
-1. Install IBM Vault Self-Managed for Z and LinuxONE in its own namespace (default `vault`) on the LinuxONE cluster. See [Deploying Vault on Red Hat OpenShift Container Platform](https://www.ibm.com/docs/en/vault-z-linuxone/2.0.0?topic=deployment-deploying-vault-openshift-container-platform). You need your own Vault license.
-2. Configure Vault to issue the MongoDB certificates:
-   - a PKI mount (default `pki_int`) with a role for the MongoDB servers (default `mongodb-server`)
-   - two AppRoles: a bootstrap AppRole for the first certificate and a renewal AppRole for the daily renewal
-   - for each VM, in replica-set member order, a single-use wrapped secret ID for the bootstrap AppRole and a renewal secret ID. Mint the wrapped secret IDs for each deployment, with a wrapping TTL of 1 to 2 hours so that they are still valid when the VMs first boot.
-
-   <!-- TODO: add the Vault commands for the PKI mount, role, AppRoles, and secret IDs once the setup is tested. -->
-
-3. When you deploy MongoDB (section 5), add the TLS and Vault values to the JSON template:
-
-   ```json
-   "compliance.tls.enabled": true,
-   "compliance.tls.externalHostname": "<hostname that clients use through the VIP>",
-   "vault.address": "<Vault service address reachable from the VMs>",
-   "vault.namespace": "vault",
-   "vault.port": 8200,
-   "vault.pkiMount": "pki_int",
-   "vault.pkiRole": "mongodb-server",
-   "vault.roleId": "<bootstrap AppRole role ID>",
-   "vault.renewalRoleId": "<renewal AppRole role ID>",
-   "vault.wrappedSecretIds": ["<VM 1>", "<VM 2>", "<VM 3>"],
-   "vault.renewalSecretIds": ["<VM 1>", "<VM 2>", "<VM 3>"],
-   "vault.caCert": "<PEM of the CA that signed the Vault HTTPS listener>"
-   ```
-
-   If TLS is on and any Vault value is missing, the chart stops the deployment rather than deploying without TLS.
-
-Changing these values later does not update existing VMs. To rotate the Vault credentials, re-create the VMs.
-
-### 3.2 Prepare the cluster
+### 3.2 Prepare the LinuxONE cluster
 
 On the x86_64 control plane, get the internal Quay username and route:
 
@@ -215,7 +195,24 @@ The script appends the Quay CA to `openshift-config/user-ca-bundle` (keeping the
 >
 > The rollout is finished when every MCP shows `UPDATED=True`, `UPDATING=False`, and `DEGRADED=False`, and every cluster operator is `AVAILABLE=True` and not progressing or degraded.
 
-### 3.3 Import the cluster
+### 3.3 Create the tenant storage pool and set the storage class
+
+1. On the Ceph Storage administration node, download `setup-storage.sh` and check the prerequisites. See [Planning storage](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=clusters-planning-storage).
+2. Create the block storage pool and quota for the tenant. See [Configuring block and object storage](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=clusters-configuring-storage).
+
+   ```bash
+   cd ~/storage-configs
+   ./setup-storage.sh --tenant <tenant-id> --rbd-quota <size> --output-dir ~/odf-configs --mode native
+   ```
+
+   If the tenant also needs object storage, add `--rgw-user-quota <size>`.
+
+3. Verify the configuration. See [Verify storage configuration](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=clusters-verify-storage-configuration).
+4. On the system account home page, select the tenant account, click **Edit storage class**, and apply the configuration JSON file. See [Hand over the configuration files](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=clusters-hand-over-configuration-files).
+
+## 4. Import the LinuxONE tenant cluster
+
+### 4.1 Import the cluster
 
 1. On the LinuxONE cluster, with the current context set to the cluster admin, export the kubeconfig:
 
@@ -240,7 +237,7 @@ On the x86_64 control plane, the managed cluster is available:
 oc get managedcluster <cluster-name>
 ```
 
-### 3.4 Claim the cluster
+### 4.2 Claim the cluster
 
 1. On the **Add service offering to catalog** tile, click **Claim cluster**. The **Deploy instance** wizard for Cluster as a Service opens.
 2. Enter a cluster name (for example, `linuxone-cluster`) and a description.
@@ -249,30 +246,50 @@ oc get managedcluster <cluster-name>
 5. Select the OpenShift version.
 6. On **Review & deploy**, check the values, then click **Deploy**. The cluster moves to the **Assigned** tile.
 
-## 4. Set up the tenant
+### 4.3 Set up Vault
 
-### 4.1 Create the tenant
+Set up Vault on the LinuxONE cluster after you import the cluster. Vault issues the certificates for MongoDB TLS. TLS is disabled by default (`compliance.tls.enabled: false`). When TLS is enabled, MongoDB runs with `requireTLS`, using certificates issued by a Vault PKI on the LinuxONE cluster. Each VM fetches its certificate at first boot, before `mongod` starts, and a daily timer renews it when 7 or fewer days of validity remain.
 
-Create the tenant. See [Creating and managing tenant accounts](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-creating-managing-tenant-accounts). Then set up a Quay access token for the tenant owner. See [Setting up a container registry for tenants](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-setting-up-container-registry-tenants).
+> [!IMPORTANT]
+> If TLS is disabled, the TLS compliance checks fail when you run the compliance assessment (section 6).
 
-### 4.2 Create the tenant storage pool and set the storage class
-
-1. On the Ceph Storage administration node, download `setup-storage.sh` and check the prerequisites. See [Planning storage](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=clusters-planning-storage).
-2. Create the block storage pool and quota for the tenant. See [Configuring block and object storage](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=clusters-configuring-storage).
+1. Pull the IBM Vault Self-Managed for Z and LinuxONE image from the IBM Entitled Registry (`cp.icr.io`). Log in with your IBM entitlement key:
 
    ```bash
-   cd ~/storage-configs
-   ./setup-storage.sh --tenant <tenant-id> --rbd-quota <size> --output-dir ~/odf-configs --mode native
+   podman login cp.icr.io --username cp --password <entitlement-key>
+   podman pull cp.icr.io/cp/ibm-self-managed-vault-on-z-and-linuxone/ibm-vault-for-z:<tag>
    ```
 
-   If the tenant also needs object storage, add `--rgw-user-quota <size>`.
+2. Install IBM Vault Self-Managed for Z and LinuxONE in its own namespace (default `vault`) on the LinuxONE cluster. See [Deploying Vault on Red Hat OpenShift Container Platform](https://www.ibm.com/docs/en/vault-z-linuxone/2.0.0?topic=deployment-deploying-vault-openshift-container-platform). You need your own Vault license.
+3. Configure Vault to issue the MongoDB certificates:
+   - a PKI mount (default `pki_int`) with a role for the MongoDB servers (default `mongodb-server`)
+   - two AppRoles: a bootstrap AppRole for the first certificate and a renewal AppRole for the daily renewal
+   - for each VM, in replica-set member order, a single-use wrapped secret ID for the bootstrap AppRole and a renewal secret ID. Mint the wrapped secret IDs for each deployment, with a wrapping TTL of 1 to 2 hours so that they are still valid when the VMs first boot.
 
-3. Verify the configuration. See [Verify storage configuration](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=clusters-verify-storage-configuration) and [Hand over the configuration files](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=clusters-hand-over-configuration-files).
-4. On the system account home page, select the tenant account, click **Edit storage class**, and select the tenant's storage class, `ceph-rbd-<tenant-id>`.
+   <!-- TODO: add the Vault commands for the PKI mount, role, AppRoles, and secret IDs once the setup is tested. -->
 
-A storage class change applies to existing clusters only after a new cluster is provisioned.
+4. When you deploy MongoDB (section 5), add the TLS and Vault values to the JSON template:
 
-### 4.3 Deliver the tenant storage class to the LinuxONE cluster
+   ```json
+   "compliance.tls.enabled": true,
+   "compliance.tls.externalHostname": "<hostname that clients use through the VIP>",
+   "vault.address": "<Vault service address reachable from the VMs>",
+   "vault.namespace": "vault",
+   "vault.port": 8200,
+   "vault.pkiMount": "pki_int",
+   "vault.pkiRole": "mongodb-server",
+   "vault.roleId": "<bootstrap AppRole role ID>",
+   "vault.renewalRoleId": "<renewal AppRole role ID>",
+   "vault.wrappedSecretIds": ["<VM 1>", "<VM 2>", "<VM 3>"],
+   "vault.renewalSecretIds": ["<VM 1>", "<VM 2>", "<VM 3>"],
+   "vault.caCert": "<PEM of the CA that signed the Vault HTTPS listener>"
+   ```
+
+   If TLS is enabled and any Vault value is missing, the chart stops the deployment rather than deploying without TLS.
+
+Changing these values later does not update existing VMs. To rotate the Vault credentials, re-create the VMs.
+
+### 4.4 (Optional) Deliver the tenant storage class to the LinuxONE cluster
 
 On the x86_64 bastion node, logged in to the control plane, run [`deliver-tenant-storageclass.sh`](../deliver-tenant-storageclass.sh):
 
@@ -291,11 +308,11 @@ Verify. On the LinuxONE cluster, the tenant's storage class `ceph-rbd-<tenant-id
 oc get sc
 ```
 
-### 4.4 Make the service public
+### 4.5 Make the service public
 
 In **Platform capabilities**, click **Manage service** for **MongoDB Enterprise Advanced (VM - s390x)**, set **Show service globally**, and click **Finish**. See [Adding a custom service](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=services-adding-custom-service).
 
-### 4.5 Create the MetalLB address pool
+### 4.6 Create the MetalLB address pool
 
 On the LinuxONE cluster, save the following as `metallb-pool.yaml`, with an IP range reserved for MongoDB virtual IP addresses:
 

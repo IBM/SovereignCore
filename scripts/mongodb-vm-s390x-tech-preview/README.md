@@ -7,7 +7,9 @@
 
 This tech preview adds a hardened MongoDB EA virtual machine (VM) to the IBM Sovereign Core catalog and runs the VMs on an IBM LinuxONE cluster. The Sovereign Core control plane stays on x86_64. This document gives the procedure in outline; the step-by-step commands are in the [Deployment guide](./docs/deployment-guide.md).
 
-<!-- Architecture diagram: to be added. -->
+![Architecture: MongoDB EA VMs on LinuxONE with IBM Sovereign Core](./docs/images/mongodb-linuxone-architecture.svg)
+
+The Sovereign Core control plane runs on x86_64 and manages the LinuxONE VM service cluster, where the tenants' MongoDB EA VMs run. The editable source of the diagram is [`mongodb-linuxone-architecture.drawio`](./docs/images/mongodb-linuxone-architecture.drawio).
 
 ### 1.1 Components
 
@@ -47,29 +49,30 @@ Details: [Deployment guide](./docs/deployment-guide.md#1-prepare-the-platform)
 
 Details: [Deployment guide](./docs/deployment-guide.md#2-build-and-onboard-the-mongodb-vm-catalog)
 
-1. On an s390x builder host, build the hardened MongoDB VM image with [`securedimage`](./securedimage) and push it to your Artifactory.
-2. Package the MongoDB VM Helm chart from `components/software/open-source/mongodb-s390x` in the [sovereign-core-catalog](https://github.com/IBM/sovereign-core-catalog) repository and push it to your Artifactory.
-3. In `catalog/metadata.yaml`, set the chart location and version, and the image source (your Artifactory) and destination (the internal Quay registry).
+1. On an s390x builder host, build the hardened MongoDB VM image with [`securedimage`](./securedimage) and push it to your internal artifactory.
+2. Package the MongoDB VM Helm chart from the [`chart`](./chart) folder and push it to your internal artifactory.
+3. In the MongoDB s390x catalog entry in the [sovereign-core-catalog](https://github.com/IBM/sovereign-core-catalog) repository (`components/software/open-source/mongodb-s390x/catalog/metadata.yaml`), set the chart location and version, and the location of the MongoDB image in your internal artifactory.
 4. On the landing zone, run [`mirror-chart-images.sh`](./mirror-chart-images.sh) to mirror the images that the MongoDB VM chart uses to the internal Quay registry.
 5. Run `import.sh` to register the service in the catalog. See [Adding a custom service from the public catalog](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=services-adding-custom-service-from-public-catalog).
 
-### 3.3 Import the LinuxONE cluster
+### 3.3 Set up the LinuxONE tenant cluster
 
-Details: [Deployment guide](./docs/deployment-guide.md#3-import-the-linuxone-cluster)
+Details: [Deployment guide](./docs/deployment-guide.md#3-set-up-the-linuxone-tenant-cluster)
 
-1. Install IBM Vault Self-Managed for Z and LinuxONE on the LinuxONE cluster and set up its PKI and AppRoles. Vault issues the certificates for MongoDB TLS, which is off by default. See [Deploying Vault on Red Hat OpenShift Container Platform](https://www.ibm.com/docs/en/vault-z-linuxone/2.0.0?topic=deployment-deploying-vault-openshift-container-platform). You need your own Vault license.
+1. Create the tenant and its Quay access token. See [Creating and managing tenant accounts](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-creating-managing-tenant-accounts).
 2. On the LinuxONE bastion node, run [`configure-tenant-cluster.sh`](./configure-tenant-cluster.sh) with the internal Quay registry details. Wait for the node rollout to finish.
-3. In the MSP UI, import the cluster and reserve it for the platform tenant.
-4. Claim the cluster as Cluster as a Service with the **VM Service** platform account label.
+3. Run `setup-storage.sh` to create the tenant's Ceph storage pool, then apply the configuration JSON file to the tenant with **Edit storage class**.
 
-### 3.4 Set up the tenant
+### 3.4 Import the LinuxONE tenant cluster
 
-Details: [Deployment guide](./docs/deployment-guide.md#4-set-up-the-tenant)
+Details: [Deployment guide](./docs/deployment-guide.md#4-import-the-linuxone-tenant-cluster)
 
-1. Create the tenant and its Quay access token. Run `setup-storage.sh` to create the tenant's Ceph storage pool, then set its storage class to `ceph-rbd-<tenant-id>`. See [Creating and managing tenant accounts](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-creating-managing-tenant-accounts).
-2. Run [`deliver-tenant-storageclass.sh`](./deliver-tenant-storageclass.sh) to deliver the tenant's storage class (`ceph-rbd-<tenant-id>`) to the LinuxONE cluster. Use this storage class for the MongoDB VM disks.
-3. Make the MongoDB EA VM service public in the catalog.
-5. On the LinuxONE cluster, create the MetalLB address pool for the MongoDB virtual IP addresses.
+1. In the MSP UI, import the cluster and reserve it for the platform tenant.
+2. Claim the cluster as Cluster as a Service with the **VM Service** platform account label.
+3. Install IBM Vault Self-Managed for Z and LinuxONE on the LinuxONE cluster and set up its PKI and AppRoles. Vault issues the certificates for MongoDB TLS, which is off by default. If TLS is off, the TLS compliance checks fail. See [Deploying Vault on Red Hat OpenShift Container Platform](https://www.ibm.com/docs/en/vault-z-linuxone/2.0.0?topic=deployment-deploying-vault-openshift-container-platform). You need your own Vault license.
+4. Optional: run [`deliver-tenant-storageclass.sh`](./deliver-tenant-storageclass.sh) to deliver the tenant's storage class (`ceph-rbd-<tenant-id>`) to the LinuxONE cluster, for the MongoDB VM disks.
+5. Make the MongoDB EA VM service public in the catalog.
+6. On the LinuxONE cluster, create the MetalLB address pool for the MongoDB virtual IP addresses.
 
 ### 3.5 Deploy MongoDB
 
