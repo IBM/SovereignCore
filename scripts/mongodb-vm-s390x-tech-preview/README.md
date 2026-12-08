@@ -70,7 +70,7 @@ Details: [Deployment guide](./docs/deployment-guide.md#4-import-the-linuxone-ten
 1. In the MSP UI, import the cluster and reserve it for the platform tenant.
 2. Claim the cluster as Cluster as a Service with the **VM Service** platform account label.
 3. Install IBM Vault Self-Managed for Z and LinuxONE on the LinuxONE cluster and set up its PKI and AppRoles. Vault issues the certificates for MongoDB TLS, which is off by default. If TLS is off, the TLS compliance checks fail. See [Deploying Vault on Red Hat OpenShift Container Platform](https://www.ibm.com/docs/en/vault-z-linuxone/2.0.0?topic=deployment-deploying-vault-openshift-container-platform). You need your own Vault license.
-4. Optional: run [`deliver-tenant-storageclass.sh`](./deliver-tenant-storageclass.sh) to deliver the tenant's storage class (`ceph-rbd-<tenant-id>`) to the LinuxONE cluster, for the MongoDB VM disks.
+4. Optional: run [`deliver-tenant-storageclass.sh`](./deliver-tenant-storageclass.sh) to deliver the tenant's storage class (`ceph-rbd-<tenant-id>`) to the LinuxONE cluster, for the MongoDB VM disks. Run it once for each tenant that you create.
 5. Make the MongoDB EA VM service public in the catalog.
 6. On the LinuxONE cluster, create the MetalLB address pool for the MongoDB virtual IP addresses.
 
@@ -78,7 +78,7 @@ Details: [Deployment guide](./docs/deployment-guide.md#4-import-the-linuxone-ten
 
 Details: [Deployment guide](./docs/deployment-guide.md#5-deploy-mongodb)
 
-1. In the platform tenant account UI, deploy **MongoDB EA on s390x VM** from the catalog.
+1. Log in to the tenant's account UI, create a workspace, and deploy **MongoDB EA on s390x VM** from the catalog.
 2. Verify that the VMs are running, the persistent volume claims are bound, and the service has a MetalLB virtual IP address.
 
 ### 3.6 Verify compliance

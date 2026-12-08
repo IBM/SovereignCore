@@ -153,7 +153,6 @@ Download `import.sh` and `import.env.example` from the [scripts](https://github.
 | `PRODUCT_REGISTRY_KEY` | `username:password` for pulling the MongoDB image from the Artifactory |
 | `QUAY_USERNAME`, `QUAY_PASSWORD` | Internal Quay registry credentials |
 | `SOVEREIGN_CORE_APIKEY` | Platform account owner API key. See [Generating API keys](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-generating-api-keys). |
-| `TARGET_REPO`, `TARGET_BRANCH`, `TARGET_TOKEN` | Only if the chart uses Git-backed delivery (`helm-git`) |
 
 The script fetches the chart and `schema.json`, mirrors the s390x ContainerDisk into the internal Quay registry, creates the `BYOPTemplate` in `byop-service-broker`, registers the service in the catalog with its Vault secrets, and sets up GitOps (`byop-gitops-ssh`) and ACM placement (`byop-image-mirror-placement`).
 
@@ -177,9 +176,14 @@ export QUAY_REGISTRY=$(oc get route registry-quay -n quay-enterprise -o jsonpath
 echo "$QUAY_USER $QUAY_REGISTRY"
 ```
 
-On the LinuxONE bastion node, set `QUAY_USER` and `QUAY_REGISTRY` to the values printed above, then run [`configure-tenant-cluster.sh`](../configure-tenant-cluster.sh):
+On the LinuxONE bastion node, set `QUAY_USER` and `QUAY_REGISTRY` to the values printed above. The script runs against the LinuxONE cluster, so either log in to that cluster with `oc login`, or set `SPOKE_KUBECONFIG` to its kubeconfig file. Then run [`configure-tenant-cluster.sh`](../configure-tenant-cluster.sh):
 
 ```bash
+# Either log in to the LinuxONE cluster
+oc login <linuxone-api-url> -u <admin-user>
+# or point the script at its kubeconfig
+export SPOKE_KUBECONFIG=<path-to-linuxone-kubeconfig>
+
 bash configure-tenant-cluster.sh --registry "$QUAY_REGISTRY" --user "$QUAY_USER" --password <QUAY_PASSWORD>
 ```
 
@@ -220,6 +224,14 @@ The script appends the Quay CA to `openshift-config/user-ca-bundle` (keeping the
    oc config view --raw > spoke-cluster-kubeconfig.yaml
    ```
 
+   Verify that the exported kubeconfig uses the admin context:
+
+   ```bash
+   grep current-context spoke-cluster-kubeconfig.yaml
+   ```
+
+   The output must be `current-context: admin`. If it is not, switch to the admin context with `oc config use-context admin`, then export the kubeconfig again.
+
 2. In the MSP UI, go to **Platform capabilities**. On the **Clusters** tile, click **Import clusters**.
 3. **Upload & validate:** upload the kubeconfig file. Sovereign Core lists the detected cluster and its OpenShift version. Wait for **All versions supported**, then click **Next**.
 4. **Configure:** check the cluster name and distribution. Under **Reserved for**, select **platform**.
@@ -231,7 +243,7 @@ Verify. On the LinuxONE cluster, the klusterlet registration and work agent pods
 oc get all -n open-cluster-management-agent
 ```
 
-On the x86_64 control plane, the managed cluster is available:
+On the x86_64 control plane, verify that the spoke cluster is listed under managed clusters:
 
 ```bash
 oc get managedcluster <cluster-name>
@@ -291,13 +303,13 @@ Changing these values later does not update existing VMs. To rotate the Vault cr
 
 ### 4.4 (Optional) Deliver the tenant storage class to the LinuxONE cluster
 
-On the x86_64 bastion node, logged in to the control plane, run [`deliver-tenant-storageclass.sh`](../deliver-tenant-storageclass.sh):
+Run this script once for each tenant that you create. On the x86_64 bastion node, logged in to the control plane, run [`deliver-tenant-storageclass.sh`](../deliver-tenant-storageclass.sh):
 
 ```bash
 ./deliver-tenant-storageclass.sh --tenant <account> --cluster <managedcluster>
 ```
 
-- `<account>` is the account ID of the tenant whose storage class to deliver.
+- `<account>` is the account ID of the tenant whose storage class to deliver. To find it, open the tenant in the MSP UI: the account ID is the UUID at the end of the tenant account URL.
 - `<managedcluster>` is the ManagedCluster name of the LinuxONE cluster (see `oc get managedcluster`).
 
 Add `--wait` to wait until the policies are compliant, or `--dry-run` to preview the manifests.
@@ -344,7 +356,7 @@ oc apply -f metallb-pool.yaml
 
 ## 5. Deploy MongoDB
 
-1. Log in to the platform tenant account UI (`https://accountui.apps.<cluster>.<domain>`) and open the workspace. See [Setting up the platform account](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-setting-up-platform-account) and [Deploying a service instance](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-deploying-service-instance).
+1. Log in to the account UI of the tenant that you created (section 3.1). Create a workspace and give it a name, or open an existing workspace. See [Deploying a service instance](https://www.ibm.com/docs/en/sovereign-core/1.3.0?topic=started-deploying-service-instance).
 2. Open the **Catalog** tab. Under **Databases**, find **MongoDB EA on s390x VM** and click **Deploy**.
 3. **JSON deploy:** fill in the template. The **Validation status** panel checks each field against the service schema.
 
@@ -391,7 +403,7 @@ oc get svc -n <tenant-namespace> -l app.kubernetes.io/name=mongodb-vm    # Metal
 The Concert application that the profile is linked to must already exist. Before you run the script, choose it as `APP_NAME` from the list of applications.
 
 1. Put `concert_mongodb_setup.sh` and its four JSON files in one folder: `mongodb-catalog.json`, `mongodb-iscf-mapping.json`, `component-software-mongodb.json`, and `component-validation-mongodb.json`.
-2. Log in to the cluster with `oc`, then run:
+2. Log in to the control plane OpenShift cluster with `oc`, then run:
 
    ```bash
    ./concert_mongodb_setup.sh
