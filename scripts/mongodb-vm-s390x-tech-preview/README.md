@@ -9,7 +9,7 @@ This tech preview adds a hardened MongoDB EA virtual machine (VM) to the IBM Sov
 
 ![Architecture: MongoDB EA VMs on LinuxONE with IBM Sovereign Core](./docs/images/mongodb-linuxone-architecture.svg)
 
-The Sovereign Core control plane runs on x86_64 and manages the LinuxONE VM service cluster, where the tenants' MongoDB EA VMs run. The editable source of the diagram is [`mongodb-linuxone-architecture.drawio`](./docs/images/mongodb-linuxone-architecture.drawio).
+The Sovereign Core control plane runs on x86_64 and manages the LinuxONE VM service cluster, where the tenants' MongoDB EA VMs run.
 
 ### 1.1 Components
 
