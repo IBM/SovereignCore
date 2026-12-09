@@ -2,6 +2,38 @@
 
 This guide gives the detailed steps for the [MongoDB EA VM on LinuxONE Tech Preview](../README.md).
 
+## Contents
+
+- [1. Prepare the platform](#1-prepare-the-platform)
+   - [1.1 Install the Sovereign Core control plane](#11-install-the-sovereign-core-control-plane)
+   - [1.2 Configure external storage](#12-configure-external-storage)
+   - [1.3 Enable nested virtualization](#13-enable-nested-virtualization)
+   - [1.4 Create the LinuxONE cluster](#14-create-the-linuxone-cluster)
+   - [1.5 Install OpenShift Virtualization](#15-install-openshift-virtualization)
+   - [1.6 Verify connectivity](#16-verify-connectivity)
+- [2. Build and onboard the MongoDB VM catalog](#2-build-and-onboard-the-mongodb-vm-catalog)
+   - [2.1 Build and push the hardened MongoDB VM image](#21-build-and-push-the-hardened-mongodb-vm-image)
+   - [2.2 Package and push the Helm chart](#22-package-and-push-the-helm-chart)
+   - [2.3 Set the chart and image locations in metadata.yaml](#23-set-the-chart-and-image-locations-in-metadatayaml)
+   - [2.4 Mirror the images](#24-mirror-the-images)
+   - [2.5 Onboard the catalog](#25-onboard-the-catalog)
+- [3. Set up the LinuxONE tenant cluster](#3-set-up-the-linuxone-tenant-cluster)
+   - [3.1 Create the tenant](#31-create-the-tenant)
+   - [3.2 Prepare the LinuxONE cluster](#32-prepare-the-linuxone-cluster)
+   - [3.3 Create the tenant storage pool and set the storage class](#33-create-the-tenant-storage-pool-and-set-the-storage-class)
+- [4. Import the LinuxONE tenant cluster](#4-import-the-linuxone-tenant-cluster)
+   - [4.1 Import the cluster](#41-import-the-cluster)
+   - [4.2 Claim the cluster](#42-claim-the-cluster)
+   - [4.3 Set up Vault](#43-set-up-vault)
+   - [4.4 (Optional) Deliver the tenant storage class to the LinuxONE cluster](#44-optional-deliver-the-tenant-storage-class-to-the-linuxone-cluster)
+   - [4.5 Make the service public](#45-make-the-service-public)
+   - [4.6 Create the MetalLB address pool](#46-create-the-metallb-address-pool)
+- [5. Deploy MongoDB](#5-deploy-mongodb)
+- [6. Verify compliance](#6-verify-compliance)
+   - [6.1 Load the compliance content (one time only)](#61-load-the-compliance-content-one-time-only)
+   - [6.2 Run the assessment](#62-run-the-assessment)
+   - [6.3 View the results](#63-view-the-results)
+
 ## 1. Prepare the platform
 
 ### 1.1 Install the Sovereign Core control plane
