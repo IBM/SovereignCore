@@ -266,7 +266,7 @@ The script appends the Quay CA to `openshift-config/user-ca-bundle` (keeping the
 
 2. In the MSP UI, go to **Platform capabilities**. On the **Clusters** tile, click **Import clusters**.
 3. **Upload & validate:** upload the kubeconfig file. Sovereign Core lists the detected cluster and its OpenShift version. Wait for **All versions supported**, then click **Next**.
-4. **Configure:** check the cluster name and distribution. Under **Reserved for**, select **platform**.
+4. **Configure:** check the cluster name and distribution. Under **Reserved for**, select **Open pool** or **Platform**. The cluster stays in the shared pool until a tenant claims it; ownership is assigned when the cluster is claimed.
 5. Click **Review**, then **Import**. When the status changes to **Healthy**, click **Close**. The cluster appears on the **Unassigned** tile.
 
 Verify. On the LinuxONE cluster, the klusterlet registration and work agent pods are running:

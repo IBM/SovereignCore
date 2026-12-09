@@ -9,18 +9,18 @@ This tech preview adds a hardened MongoDB EA virtual machine (VM) to the IBM Sov
 
 ![Architecture: MongoDB EA VMs on LinuxONE with IBM Sovereign Core](./docs/images/mongodb-linuxone-architecture.svg)
 
-The Sovereign Core control plane runs on x86_64 and manages the LinuxONE VM service cluster, where the tenants' MongoDB EA VMs run.
+The Sovereign Core control plane runs on x86_64. Tenants deploy MongoDB EA instances from the catalog, and the VMs run on an OpenShift cluster on IBM LinuxONE, separately for each tenant account.
 
 ### 1.1 Components
 
-- **Sovereign Core control plane (x86_64):** runs the platform tenant (tenant 0), the catalog, and the MongoDB EA VM catalog entry. It mirrors images to its internal Quay registry and manages the LinuxONE cluster through Red Hat Advanced Cluster Management (ACM).
-- **LinuxONE VM service cluster (s390x):** an OpenShift cluster on a LinuxONE LPAR, with OpenShift Virtualization and MetalLB. It backs the catalog VM service: when a MongoDB EA instance is deployed from the catalog, its VMs run on this cluster.
+- **Sovereign Core control plane (x86_64):** runs the platform tenant, the catalog, and the MongoDB EA VM catalog entry. It mirrors images to its internal Quay registry and manages the LinuxONE cluster through Red Hat Advanced Cluster Management (ACM).
+- **LinuxONE cluster (s390x):** an OpenShift cluster on a LinuxONE LPAR, with OpenShift Virtualization and MetalLB. When a MongoDB EA instance is deployed from the catalog, its VMs run on this cluster.
 - **External Red Hat Ceph Storage:** provides the block storage for the control plane and for the MongoDB VM disks.
-- **Sovereign Core tenants on x86_64 (optional):** existing tenants are unaffected. A tenant's storage class can be delivered to the LinuxONE cluster so that its MongoDB VMs use that tenant's storage.
+- **Tenants 1 to n:** deploy MongoDB EA instances from the catalog. The VMs run on the LinuxONE cluster separately for each tenant account, using that account's storage class.
 
 ### 1.2 What the LinuxONE cluster is used for
 
-The LinuxONE cluster is not a normal tenant cluster. It is imported into Sovereign Core, reserved for the platform tenant, and claimed with the **VM Service** label, so it serves only as the infrastructure behind the catalog VM service. Tenants do not get access to the cluster itself; they get MongoDB EA VMs that the catalog deploys onto it.
+The LinuxONE cluster is imported into Sovereign Core, either into the open pool or reserved for the platform tenant, and claimed with the **VM Service** label, which marks it as a cluster that can run virtual machines. When a tenant deploys MongoDB EA from the catalog, its VMs run on this cluster under that tenant account.
 
 ## 2. Requirements
 
@@ -67,7 +67,7 @@ Details: [Deployment guide](./docs/deployment-guide.md#3-set-up-the-linuxone-ten
 
 Details: [Deployment guide](./docs/deployment-guide.md#4-import-the-linuxone-tenant-cluster)
 
-1. In the MSP UI, import the cluster and reserve it for the platform tenant.
+1. In the MSP UI, import the cluster into the open pool or reserve it for the platform tenant.
 2. Claim the cluster as Cluster as a Service with the **VM Service** platform account label.
 3. Install IBM Vault Self-Managed for Z and LinuxONE on the LinuxONE cluster and set up its PKI and AppRoles. Vault issues the certificates for MongoDB TLS, which is off by default. If TLS is off, the TLS compliance checks fail. See [Deploying Vault on Red Hat OpenShift Container Platform](https://www.ibm.com/docs/en/vault-z-linuxone/2.0.0?topic=deployment-deploying-vault-openshift-container-platform). You need your own Vault license.
 4. Optional: run [`deliver-tenant-storageclass.sh`](./deliver-tenant-storageclass.sh) to deliver the tenant's storage class (`ceph-rbd-<tenant-id>`) to the LinuxONE cluster, for the MongoDB VM disks. Run it once for each tenant that you create.
