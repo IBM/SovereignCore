@@ -3,7 +3,6 @@
 set -e
 
 INSTALL_FOLDER=$1
-MANIFEST=$2
 export WORKSPACE_DIR="./v130-patch1-mirror-workspace"
 export VALUES_FILE_DYNAMIC="${INSTALL_FOLDER}/partner-install/mcsp/resources/charts/bootstrap-cd-pipeline/values-dynamic.yaml"
 export SECRETS_FILE="${INSTALL_FOLDER}/partner-install/mcsp/resources/charts/bootstrap-cd-pipeline/secrets.yaml"
@@ -18,7 +17,7 @@ function main() {
 
     # need to validate parameters
     if [ -z "$INSTALL_FOLDER" ]; then
-        log_error "Install folder not specified. Please rerun script in format: ./apply-v130-patch1.sh <path to install-folder> <path to manifest-file>"
+        log_error "Install folder not specified. Please rerun script in format: ./apply-v130-patch1.sh <path to install-folder>"
         exit 1
     fi
     if [ ! -d "$INSTALL_FOLDER" ]; then
@@ -26,14 +25,6 @@ function main() {
         exit 1
     fi
     
-    if [ -z "$MANIFEST" ]; then
-        log_error "Manifest file not specified. Please rerun script in format: ./apply-v130-patch1.sh <path to install-folder> <path to manifest-file>"
-        exit 1
-    fi
-    if [ ! -f "$MANIFEST" ]; then
-        log_error "Error: Manifest file $MANIFEST does not exist."
-        exit 1
-    fi
     if [ ! -f "$INSTALL_FOLDER/partner-install/mcsp/resources/charts/bootstrap-cd-pipeline/template.env" ]; then
         log_error "Make sure the install folder path points to the SovereignCore directory and re-run"
         exit 1
