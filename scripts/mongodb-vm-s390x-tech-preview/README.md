@@ -70,7 +70,7 @@ Details: [Deployment guide](./docs/deployment-guide.md#4-import-the-linuxone-ten
 1. In the MSP UI, import the cluster and reserve it for the platform tenant.
 2. Claim the cluster on the platform tenant as Cluster as a Service, with the **VM Service** platform account label.
 3. Set up Vault on the LinuxONE cluster: install IBM Vault Self-Managed for Z and LinuxONE, create the PKI certificate authorities and the `mongodb-server` certificate role, and create the bootstrap and renewal AppRoles with a secret ID for each VM. Vault issues the certificates for MongoDB TLS, which is off by default. If TLS is off, the TLS compliance checks fail. You need your own Vault license. See [Set up Vault](./docs/deployment-guide.md#43-set-up-vault) in the deployment guide.
-4. Optional: run [`deliver-tenant-storageclass.sh`](./deliver-tenant-storageclass.sh) to deliver the tenant's storage class (`ceph-rbd-<tenant-id>`) to the LinuxONE cluster, for the MongoDB VM disks. Run it once for each tenant that you create.
+4. Run [`deliver-tenant-storageclass.sh`](./deliver-tenant-storageclass.sh) to deliver the tenant's storage class (`ceph-rbd-<tenant-id>`) to the LinuxONE cluster, for the MongoDB VM disks. Run it once for each tenant that you create.
 5. Make the MongoDB EA VM service public in the catalog.
 6. On the LinuxONE cluster, create the MetalLB address pool for the MongoDB virtual IP addresses.
 
