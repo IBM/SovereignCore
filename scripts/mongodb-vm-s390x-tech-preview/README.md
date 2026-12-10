@@ -20,7 +20,7 @@ The Sovereign Core control plane runs on x86_64. Tenants deploy MongoDB EA insta
 
 ### 1.2 What the LinuxONE cluster is used for
 
-The LinuxONE cluster is imported into Sovereign Core, reserved for the platform tenant, and claimed on the platform tenant with the **VM Service** label, which marks it as a cluster that can run virtual machines. When a tenant deploys MongoDB EA from the catalog, its VMs run on this cluster under that tenant account.
+The LinuxONE cluster is is not a normal tenant cluster. It is imported into Sovereign Core, reserved for the platform tenant, and claimed with the **VM Service** label, which marks it as a cluster that can run virtual machines. When a tenant deploys MongoDB EA from the catalog, its VMs run on this LinuxOne cluster under that tenant account.
 
 ## 2. Requirements
 

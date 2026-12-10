@@ -494,9 +494,9 @@ When you deploy MongoDB (section 5), add these values to the JSON template:
 
 If TLS is enabled and any Vault value is missing, the chart stops the deployment rather than deploying without TLS. Changing these values later does not update existing VMs. To rotate the Vault credentials, re-create the VMs.
 
-### 4.4 (Optional) Deliver the tenant storage class to the LinuxONE cluster
+### 4.4 Deliver the tenant storage class to the LinuxONE cluster
 
-Run this script once for each tenant that you create. On the x86_64 bastion node, logged in to the control plane, run [`deliver-tenant-storageclass.sh`](../deliver-tenant-storageclass.sh):
+When you reserve LinuxOne cluster for **platform tenant**, run this script once for each tenant that you created in section 3.1. On the x86_64 bastion node, logged in to the control plane, run [`deliver-tenant-storageclass.sh`](../deliver-tenant-storageclass.sh):
 
 ```bash
 ./deliver-tenant-storageclass.sh --tenant <account> --cluster <managedcluster>
