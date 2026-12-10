@@ -3,7 +3,7 @@
 ## 1. Overview
 
 > [!IMPORTANT]
-> This document applies to IBM Sovereign Core 1.3.1 Deploying MongoDB Enterprise Advanced (EA) virtual machines on IBM LinuxONE is a technology preview.
+> This document applies to IBM Sovereign Core 1.3.1. Deploying MongoDB Enterprise Advanced (EA) virtual machines on IBM LinuxONE is a technology preview.
 
 This tech preview adds a hardened MongoDB EA virtual machine (VM) BYOP Implementation to the IBM Sovereign Core catalog and runs the VMs on an IBM LinuxONE cluster. The Sovereign Core control plane stays on x86_64. This document gives the procedure in outline; the step-by-step commands are in the [Deployment guide](./docs/deployment-guide.md).
 
@@ -20,7 +20,7 @@ The Sovereign Core control plane runs on x86_64. Tenants deploy MongoDB EA insta
 
 ### 1.2 What the LinuxONE cluster is used for
 
-The LinuxONE cluster is imported into Sovereign Core, either into the open pool or reserved for the platform tenant, and claimed with the **VM Service** label, which marks it as a cluster that can run virtual machines. When a tenant deploys MongoDB EA from the catalog, its VMs run on this cluster under that tenant account.
+The LinuxONE cluster is imported into Sovereign Core, reserved for the platform tenant, and claimed on the platform tenant with the **VM Service** label, which marks it as a cluster that can run virtual machines. When a tenant deploys MongoDB EA from the catalog, its VMs run on this cluster under that tenant account.
 
 ## 2. Requirements
 
@@ -67,8 +67,8 @@ Details: [Deployment guide](./docs/deployment-guide.md#3-set-up-the-linuxone-ten
 
 Details: [Deployment guide](./docs/deployment-guide.md#4-import-the-linuxone-tenant-cluster)
 
-1. In the MSP UI, import the cluster into the open pool or reserve it for the platform tenant.
-2. Claim the cluster as Cluster as a Service with the **VM Service** platform account label.
+1. In the MSP UI, import the cluster and reserve it for the platform tenant.
+2. Claim the cluster on the platform tenant as Cluster as a Service, with the **VM Service** platform account label.
 3. Set up Vault on the LinuxONE cluster: install IBM Vault Self-Managed for Z and LinuxONE, create the PKI certificate authorities and the `mongodb-server` certificate role, and create the bootstrap and renewal AppRoles with a secret ID for each VM. Vault issues the certificates for MongoDB TLS, which is off by default. If TLS is off, the TLS compliance checks fail. You need your own Vault license. See [Set up Vault](./docs/deployment-guide.md#43-set-up-vault) in the deployment guide.
 4. Optional: run [`deliver-tenant-storageclass.sh`](./deliver-tenant-storageclass.sh) to deliver the tenant's storage class (`ceph-rbd-<tenant-id>`) to the LinuxONE cluster, for the MongoDB VM disks. Run it once for each tenant that you create.
 5. Make the MongoDB EA VM service public in the catalog.
