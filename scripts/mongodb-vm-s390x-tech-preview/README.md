@@ -13,7 +13,7 @@ The Sovereign Core control plane runs on x86_64. Tenants deploy MongoDB EA insta
 
 ### 1.1 Components
 
-- **Sovereign Core control plane (x86_64):** runs the platform tenant, the catalog, and the MongoDB EA VM catalog entry. It mirrors images to its internal Quay registry and manages the LinuxONE cluster through Red Hat Advanced Cluster Management (ACM).
+- **Sovereign Core control plane (x86_64):** runs the platform tenant (tenant 0), the catalog, and the MongoDB EA VM catalog entry. It mirrors images to its internal Quay registry and manages the LinuxONE cluster through Red Hat Advanced Cluster Management (ACM).
 - **LinuxONE cluster (s390x):** an OpenShift cluster on a LinuxONE LPAR, with OpenShift Virtualization and MetalLB. When a MongoDB EA instance is deployed from the catalog, its VMs run on this cluster.
 - **External Red Hat Ceph Storage:** provides the block storage for the control plane and for the MongoDB VM disks.
 - **Tenants 1 to n:** deploy MongoDB EA instances from the catalog. The VMs run on the LinuxONE cluster separately for each tenant account, using that account's storage class.
@@ -69,7 +69,7 @@ Details: [Deployment guide](./docs/deployment-guide.md#4-import-the-linuxone-ten
 
 1. In the MSP UI, import the cluster into the open pool or reserve it for the platform tenant.
 2. Claim the cluster as Cluster as a Service with the **VM Service** platform account label.
-3. Install IBM Vault Self-Managed for Z and LinuxONE on the LinuxONE cluster and set up its PKI and AppRoles. Vault issues the certificates for MongoDB TLS, which is off by default. If TLS is off, the TLS compliance checks fail. See [Deploying Vault on Red Hat OpenShift Container Platform](https://www.ibm.com/docs/en/vault-z-linuxone/2.0.0?topic=deployment-deploying-vault-openshift-container-platform). You need your own Vault license.
+3. Set up Vault on the LinuxONE cluster: install IBM Vault Self-Managed for Z and LinuxONE, create the PKI certificate authorities and the `mongodb-server` certificate role, and create the bootstrap and renewal AppRoles with a secret ID for each VM. Vault issues the certificates for MongoDB TLS, which is off by default. If TLS is off, the TLS compliance checks fail. You need your own Vault license. See [Set up Vault](./docs/deployment-guide.md#43-set-up-vault) in the deployment guide.
 4. Optional: run [`deliver-tenant-storageclass.sh`](./deliver-tenant-storageclass.sh) to deliver the tenant's storage class (`ceph-rbd-<tenant-id>`) to the LinuxONE cluster, for the MongoDB VM disks. Run it once for each tenant that you create.
 5. Make the MongoDB EA VM service public in the catalog.
 6. On the LinuxONE cluster, create the MetalLB address pool for the MongoDB virtual IP addresses.

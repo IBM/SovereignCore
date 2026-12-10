@@ -25,6 +25,19 @@ This guide gives the detailed steps for the [MongoDB EA VM on LinuxONE Tech Prev
    - [4.1 Import the cluster](#41-import-the-cluster)
    - [4.2 Claim the cluster](#42-claim-the-cluster)
    - [4.3 Set up Vault](#43-set-up-vault)
+      - [4.3.1 Install Vault](#431-install-vault)
+      - [4.3.2 Set up the Vault command helpers](#432-set-up-the-vault-command-helpers)
+      - [4.3.3 Initialize and unseal Vault (new Vault only)](#433-initialize-and-unseal-vault-new-vault-only)
+      - [4.3.4 Enable the PKI engines](#434-enable-the-pki-engines)
+      - [4.3.5 Create the root CA and the intermediate CA](#435-create-the-root-ca-and-the-intermediate-ca)
+      - [4.3.6 Create the certificate role](#436-create-the-certificate-role)
+      - [4.3.7 Create the policies](#437-create-the-policies)
+      - [4.3.8 Create the AppRoles](#438-create-the-approles)
+      - [4.3.9 Get the role IDs](#439-get-the-role-ids)
+      - [4.3.10 Create the secret IDs, one for each VM](#4310-create-the-secret-ids-one-for-each-vm)
+      - [4.3.11 Get the Vault listener CA](#4311-get-the-vault-listener-ca)
+      - [4.3.12 Verify the Vault setup](#4312-verify-the-vault-setup)
+      - [4.3.13 Set the TLS and Vault values at deployment](#4313-set-the-tls-and-vault-values-at-deployment)
    - [4.4 (Optional) Deliver the tenant storage class to the LinuxONE cluster](#44-optional-deliver-the-tenant-storage-class-to-the-linuxone-cluster)
    - [4.5 Make the service public](#45-make-the-service-public)
    - [4.6 Create the MetalLB address pool](#46-create-the-metallb-address-pool)
@@ -292,10 +305,15 @@ oc get managedcluster <cluster-name>
 
 ### 4.3 Set up Vault
 
-Set up Vault on the LinuxONE cluster after you import the cluster. Vault issues the certificates for MongoDB TLS. TLS is disabled by default (`compliance.tls.enabled: false`). When TLS is enabled, MongoDB runs with `requireTLS`, using certificates issued by a Vault PKI on the LinuxONE cluster. Each VM fetches its certificate at first boot, before `mongod` starts, and a daily timer renews it when 7 or fewer days of validity remain.
+Set up Vault on the LinuxONE cluster after you import the cluster. Vault issues the certificates for MongoDB TLS. TLS is disabled by default (`compliance.tls.enabled: false`). When TLS is enabled, MongoDB runs with `requireTLS`. Each MongoDB VM unwraps its single-use secret ID, logs in to Vault with AppRole, and issues its own certificate from `pki_int/issue/mongodb-server` at first boot, before `mongod` starts. The private key is generated in Vault and returned once. A daily timer renews the certificate with a persistent renewal secret ID when 7 or fewer days of validity remain.
 
 > [!IMPORTANT]
 > If TLS is disabled, the TLS compliance checks fail when you run the compliance assessment (section 6).
+
+> [!WARNING]
+> The commands below handle Vault tokens, unseal keys, and secret IDs. Do not commit them to Git or store them in plain text.
+
+#### 4.3.1 Install Vault
 
 1. Pull the IBM Vault Self-Managed for Z and LinuxONE image from the IBM Entitled Registry (`cp.icr.io`). Log in with your IBM entitlement key:
 
@@ -305,33 +323,174 @@ Set up Vault on the LinuxONE cluster after you import the cluster. Vault issues 
    ```
 
 2. Install IBM Vault Self-Managed for Z and LinuxONE in its own namespace (default `vault`) on the LinuxONE cluster. See [Deploying Vault on Red Hat OpenShift Container Platform](https://www.ibm.com/docs/en/vault-z-linuxone/2.0.0?topic=deployment-deploying-vault-openshift-container-platform). You need your own Vault license.
-3. Configure Vault to issue the MongoDB certificates:
-   - a PKI mount (default `pki_int`) with a role for the MongoDB servers (default `mongodb-server`)
-   - two AppRoles: a bootstrap AppRole for the first certificate and a renewal AppRole for the daily renewal
-   - for each VM, in replica-set member order, a single-use wrapped secret ID for the bootstrap AppRole and a renewal secret ID. Mint the wrapped secret IDs for each deployment, with a wrapping TTL of 1 to 2 hours so that they are still valid when the VMs first boot.
 
-   <!-- TODO: add the Vault commands for the PKI mount, role, AppRoles, and secret IDs once the setup is tested. -->
+#### 4.3.2 Set up the Vault command helpers
 
-4. When you deploy MongoDB (section 5), add the TLS and Vault values to the JSON template:
+The commands in the rest of this section run the `vault` CLI inside the Vault pod. Set these helpers on a host that is logged in to the LinuxONE cluster with `oc`:
 
-   ```json
-   "compliance.tls.enabled": true,
-   "compliance.tls.externalHostname": "<hostname that clients use through the VIP>",
-   "vault.address": "<Vault service address reachable from the VMs>",
-   "vault.namespace": "vault",
-   "vault.port": 8200,
-   "vault.pkiMount": "pki_int",
-   "vault.pkiRole": "mongodb-server",
-   "vault.roleId": "<bootstrap AppRole role ID>",
-   "vault.renewalRoleId": "<renewal AppRole role ID>",
-   "vault.wrappedSecretIds": ["<VM 1>", "<VM 2>", "<VM 3>"],
-   "vault.renewalSecretIds": ["<VM 1>", "<VM 2>", "<VM 3>"],
-   "vault.caCert": "<PEM of the CA that signed the Vault HTTPS listener>"
-   ```
+```bash
+NS=vault; POD=vault-0
+export VAULT_TOKEN=<admin-or-root-token>     # use a short-lived admin token where possible
+v()  { oc exec    -n $NS $POD -- env VAULT_TOKEN="$VAULT_TOKEN" vault "$@"; }
+vi() { oc exec -i -n $NS $POD -- env VAULT_TOKEN="$VAULT_TOKEN" vault "$@"; }
+```
 
-   If TLS is enabled and any Vault value is missing, the chart stops the deployment rather than deploying without TLS.
+#### 4.3.3 Initialize and unseal Vault (new Vault only)
 
-Changing these values later does not update existing VMs. To rotate the Vault credentials, re-create the VMs.
+```bash
+oc exec -n vault vault-0 -- vault operator init -key-shares=1 -key-threshold=1   # store the key and root token securely
+for i in 0 1 2; do oc exec -it -n vault vault-$i -- vault operator unseal; done   # paste the key at the prompt
+```
+
+Without auto-unseal, Vault is sealed again after any pod restart or node reboot. Repeat the unseal loop each time.
+
+#### 4.3.4 Enable the PKI engines
+
+```bash
+v secrets enable -path=pki pki
+v secrets enable -path=pki_int pki
+v secrets tune -max-lease-ttl=87600h pki
+v secrets tune -max-lease-ttl=43800h pki_int
+```
+
+#### 4.3.5 Create the root CA and the intermediate CA
+
+Create a root CA, then an intermediate CA signed by it:
+
+```bash
+v write -field=certificate pki/root/generate/internal \
+  common_name="Sovereign Root CA" ttl=87600h key_type=rsa key_bits=4096 >/dev/null
+v write -field=csr pki_int/intermediate/generate/internal \
+  common_name="Sovereign Intermediate CA" key_type=rsa key_bits=4096 > /tmp/int.csr
+oc exec -i -n $NS $POD -- sh -c 'cat > /tmp/int.csr' < /tmp/int.csr
+v write -field=certificate pki/root/sign-intermediate csr=@/tmp/int.csr format=pem_bundle ttl=43800h > /tmp/int.pem
+oc exec -i -n $NS $POD -- sh -c 'cat > /tmp/int.pem' < /tmp/int.pem
+v write pki_int/intermediate/set-signed certificate=@/tmp/int.pem
+oc exec -n $NS $POD -- rm -f /tmp/int.csr /tmp/int.pem; rm -f /tmp/int.csr /tmp/int.pem
+v write pki_int/config/urls \
+  issuing_certificates="https://vault.vault.svc:8200/v1/pki_int/ca" \
+  crl_distribution_points="https://vault.vault.svc:8200/v1/pki_int/crl"
+```
+
+The intermediate CA mount, `pki_int`, is the value for `vault.pkiMount`.
+
+#### 4.3.6 Create the certificate role
+
+```bash
+v write pki_int/roles/mongodb-server \
+  allowed_domains="svc.cluster.local,localhost" allow_subdomains=true allow_bare_domains=true \
+  allow_localhost=true allow_ip_sans=true server_flag=true client_flag=true \
+  key_type=rsa key_bits=2048 ttl=720h max_ttl=720h require_cn=true
+```
+
+The role `mongodb-server` is the chart default for `vault.pkiRole`. It issues certificates for the VM names `<name>-N.<name>-headless.<namespace>.svc.cluster.local`. If you set `compliance.tls.externalHostname`, add its domain to `allowed_domains`.
+
+#### 4.3.7 Create the policies
+
+```bash
+for n in mongodb-bootstrap mongodb-renewal; do
+  printf 'path "pki_int/issue/mongodb-server" {\n  capabilities = ["create","update"]\n}\n' | vi policy write $n -
+done
+```
+
+#### 4.3.8 Create the AppRoles
+
+Create a bootstrap AppRole for the first certificate and a renewal AppRole for the daily renewal:
+
+```bash
+v auth enable approle
+v write auth/approle/role/mongodb-bootstrap token_policies=mongodb-bootstrap \
+  token_ttl=10m token_max_ttl=15m secret_id_num_uses=1 secret_id_ttl=24h
+v write auth/approle/role/mongodb-renewal token_policies=mongodb-renewal \
+  token_ttl=10m token_max_ttl=15m secret_id_num_uses=0 secret_id_ttl=0
+```
+
+#### 4.3.9 Get the role IDs
+
+Role IDs are identifiers, not secrets:
+
+```bash
+v read -field=role_id auth/approle/role/mongodb-bootstrap/role-id   # vault.roleId
+v read -field=role_id auth/approle/role/mongodb-renewal/role-id     # vault.renewalRoleId
+```
+
+#### 4.3.10 Create the secret IDs, one for each VM
+
+Secret IDs are credentials. Create them when you provision MongoDB, not in advance:
+
+```bash
+N=3     # = ha.replicaCount; use 1 when ha.enabled=false
+for i in $(seq $N); do v write -f -wrap-ttl=24h -field=wrapping_token auth/approle/role/mongodb-bootstrap/secret-id; done   # vault.wrappedSecretIds
+for i in $(seq $N); do v write -f -field=secret_id auth/approle/role/mongodb-renewal/secret-id; done                       # vault.renewalSecretIds
+```
+
+- The wrapped bootstrap tokens are single-use and expire after 24 hours.
+- The renewal secret IDs are persistent.
+
+#### 4.3.11 Get the Vault listener CA
+
+```bash
+oc get secret vault-tls -n vault -o jsonpath='{.data.ca\.crt}' | base64 -d     # vault.caCert (PEM, public)
+```
+
+The Vault address is `https://vault.vault.svc.cluster.local:8200`. It must use `https://`, because the listener certificate covers this name.
+
+#### 4.3.12 Verify the Vault setup
+
+Before you deploy MongoDB, check that a certificate can be issued:
+
+```bash
+WRAP=$(v write -f -wrap-ttl=5m -field=wrapping_token auth/approle/role/mongodb-bootstrap/secret-id)
+RID=$(v read -field=role_id auth/approle/role/mongodb-bootstrap/role-id)
+SID=$(oc exec -n $NS $POD -- env VAULT_TOKEN="$WRAP" vault unwrap -field=secret_id)
+CT=$(oc exec -n $NS $POD -- vault write -field=token auth/approle/login role_id=$RID secret_id=$SID)
+oc exec -n $NS $POD -- env VAULT_TOKEN="$CT" vault write pki_int/issue/mongodb-server \
+  common_name=test.mongodb-vm.svc.cluster.local ip_sans=127.0.0.1 ttl=1h | grep -E 'serial_number|expiration'
+```
+
+A certificate is issued. A second unwrap of the same token returns HTTP 400, and a second login with the same bootstrap secret ID is rejected.
+
+Check that a pod in the tenant namespace can reach Vault:
+
+```bash
+oc run vtest -n <tenant-namespace> --rm -i --restart=Never --image=registry.access.redhat.com/ubi9/ubi-minimal:latest \
+  --command -- curl -sk -m 8 -o /dev/null -w "vault health HTTP %{http_code}\n" \
+  https://vault.vault.svc.cluster.local:8200/v1/sys/health
+```
+
+The output is `vault health HTTP 200`.
+
+#### 4.3.13 Set the TLS and Vault values at deployment
+
+When you deploy MongoDB (section 5), add these values to the JSON template:
+
+| Parameter | Value |
+| --- | --- |
+| `compliance.tls.enabled` | `true` |
+| `vault.address` | `https://vault.vault.svc.cluster.local:8200` |
+| `vault.namespace` | `vault` |
+| `vault.pkiMount` | `pki_int` (4.3.5) |
+| `vault.roleId` | Bootstrap role ID (4.3.9) |
+| `vault.renewalRoleId` | Renewal role ID (4.3.9) |
+| `vault.wrappedSecretIds` | One wrapped secret ID for each VM (4.3.10) |
+| `vault.renewalSecretIds` | One renewal secret ID for each VM (4.3.10) |
+| `vault.caCert` | `ca.crt` from the `vault-tls` secret (4.3.11) |
+
+```json
+"compliance.tls.enabled": true,
+"vault.address": "https://vault.vault.svc.cluster.local:8200",
+"vault.namespace": "vault",
+"vault.pkiMount": "pki_int",
+"vault.roleId": "<bootstrap role ID>",
+"vault.renewalRoleId": "<renewal role ID>",
+"vault.wrappedSecretIds": ["<VM 1>", "<VM 2>", "<VM 3>"],
+"vault.renewalSecretIds": ["<VM 1>", "<VM 2>", "<VM 3>"],
+"vault.caCert": "<PEM of the vault-tls CA>"
+```
+
+`vault.pkiRole` and `vault.port` are not catalog parameters. The chart uses its defaults, `mongodb-server` and `8200`.
+
+If TLS is enabled and any Vault value is missing, the chart stops the deployment rather than deploying without TLS. Changing these values later does not update existing VMs. To rotate the Vault credentials, re-create the VMs.
 
 ### 4.4 (Optional) Deliver the tenant storage class to the LinuxONE cluster
 
