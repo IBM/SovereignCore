@@ -3,8 +3,8 @@
 set -e
 
 INSTALL_FOLDER=$1
-export VALUES_FILE_DYNAMIC="${INSTALL_FOLDER}/partner-install/mcsp/resources/charts/bootstrap-cd-pipeline/values-dynamic.yaml"
-export SECRETS_FILE="${INSTALL_FOLDER}/partner-install/mcsp/resources/charts/bootstrap-cd-pipeline/secrets.yaml"
+VALUES_FILE_DYNAMIC=""
+SECRETS_FILE=""
 
 # Embedded Keycloak (Concert hub) coordinates
 KEYCLOAK_NAMESPACE="${KEYCLOAK_NAMESPACE:-concert-hub}"
@@ -18,6 +18,8 @@ NODE_PARALLELISM="${NODE_PARALLELISM:-5}"
 NODE_DEBUG_ATTEMPTS="${NODE_DEBUG_ATTEMPTS:-3}"
 # Nodes whose cache could not be checked (helper pod never started)
 UNVERIFIED_NODES=""
+# Exit code when the patch finished but some nodes could not be checked
+EXIT_INCOMPLETE=2
 
 # Color codes for output
 RED='\033[0;31m'
@@ -37,19 +39,6 @@ function main() {
         exit 1
     fi
     
-    if [ ! -f "$INSTALL_FOLDER/partner-install/mcsp/resources/charts/bootstrap-cd-pipeline/template.env" ]; then
-        log_error "Make sure the install folder path points to the SovereignCore directory and re-run"
-        exit 1
-    fi
-    log_info "Validations passed"
-
-    # extract variables from values.yaml
-    QUAY_REGISTRY=$(yq -r '.registry.domain // ""' "$VALUES_FILE_DYNAMIC")
-    QUAY_ORGANIZATION="sovcloud"
-
-    ROOT_DIR=$(yq '.workingDir' "${INSTALL_FOLDER}/config/global.yaml")
-    export KUBECONFIG="${ROOT_DIR}/ocp-cluster/auth/kubeconfig"
-
     # Required tooling
     for tool in oc yq jq curl; do
         if ! command -v "$tool" >/dev/null 2>&1; then
@@ -57,6 +46,28 @@ function main() {
             exit 1
         fi
     done
+
+    local chart_dir="" candidate
+    for candidate in "partner-install/mcsp" "mcsp"; do
+        if [ -f "$INSTALL_FOLDER/$candidate/resources/charts/bootstrap-cd-pipeline/values-dynamic.yaml" ]; then
+            chart_dir="$INSTALL_FOLDER/$candidate/resources/charts/bootstrap-cd-pipeline"
+            break
+        fi
+    done
+    if [ -z "$chart_dir" ]; then
+        log_error "Make sure the install folder path points to the SovereignCore directory and re-run"
+        exit 1
+    fi
+    VALUES_FILE_DYNAMIC="$chart_dir/values-dynamic.yaml"
+    SECRETS_FILE="$chart_dir/secrets.yaml"
+    export VALUES_FILE_DYNAMIC SECRETS_FILE
+    log_info "Validations passed"
+
+    # extract variables from values.yaml
+    QUAY_REGISTRY=$(yq -r '.registry.domain // ""' "$VALUES_FILE_DYNAMIC")
+    QUAY_ORGANIZATION="sovcloud"
+
+    resolve_kubeconfig
 
     if [ "$DRY_RUN" = "true" ]; then
         log_warning "DRY_RUN=true: no changes will be made to the cluster, Quay or the nodes"
@@ -74,11 +85,37 @@ function main() {
     if [ -n "$UNVERIFIED_NODES" ]; then
         log_warning "v1.3.0-patch1 completed, but the image cache of these nodes could not be checked:${UNVERIFIED_NODES}"
         log_warning "Re-run this script when the cluster can pull the debug helper image; it is safe to re-run"
+        log_warning "The patch is NOT fully complete. Exiting with code ${EXIT_INCOMPLETE}"
+        exit "$EXIT_INCOMPLETE"
     else
         log_info "v1.3.0-patch1 completed: embedded Keycloak disabled and its images removed"
     fi
 }
 
+
+# Select the kubeconfig from the install's working directory (enclave:
+# ocp-cluster/auth/kubeconfig, Fusion HCI / BYO OpenShift: .kube/config).
+# A KUBECONFIG from the environment is used only when none of those exists, so a
+# stale shell setting cannot redirect this script to another cluster.
+resolve_kubeconfig() {
+    local root_dir candidate
+    root_dir=$(yq -r '.workingDir // ""' "${INSTALL_FOLDER}/config/global.yaml" 2>/dev/null || true)
+    if [ -n "$root_dir" ]; then
+        for candidate in "$root_dir/ocp-cluster/auth/kubeconfig" "$root_dir/.kube/config"; do
+            if [ -f "$candidate" ]; then
+                export KUBECONFIG="$candidate"
+                log_info "Using kubeconfig $KUBECONFIG"
+                return 0
+            fi
+        done
+    fi
+    if [ -n "${KUBECONFIG:-}" ] && [ -f "$KUBECONFIG" ]; then
+        log_info "Using KUBECONFIG from the environment: $KUBECONFIG"
+        return 0
+    fi
+    log_error "No kubeconfig found. Check workingDir in ${INSTALL_FOLDER}/config/global.yaml, or set KUBECONFIG"
+    exit 1
+}
 
 # Run a command, or only print it when DRY_RUN=true
 run() {
