@@ -36,7 +36,15 @@ function main() {
         log_error "Error: Install folder $INSTALL_FOLDER does not exist."
         exit 1
     fi
-    
+
+    # Required tooling
+    for tool in oc yq jq curl; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+            log_error "Required tool '$tool' not found in PATH"
+            exit 1
+        fi
+    done
+
     if [ ! -f "$INSTALL_FOLDER/partner-install/mcsp/resources/charts/bootstrap-cd-pipeline/template.env" ]; then
         log_error "Make sure the install folder path points to the SovereignCore directory and re-run"
         exit 1
@@ -47,16 +55,8 @@ function main() {
     QUAY_REGISTRY=$(yq -r '.registry.domain // ""' "$VALUES_FILE_DYNAMIC")
     QUAY_ORGANIZATION="sovcloud"
 
-    ROOT_DIR=$(yq '.workingDir' "${INSTALL_FOLDER}/config/global.yaml")
-    export KUBECONFIG="${ROOT_DIR}/ocp-cluster/auth/kubeconfig"
-
-    # Required tooling
-    for tool in oc yq jq curl; do
-        if ! command -v "$tool" >/dev/null 2>&1; then
-            log_error "Required tool '$tool' not found in PATH"
-            exit 1
-        fi
-    done
+    ROOT_DIR=$(yq -r '.workingDir' "${INSTALL_FOLDER}/config/global.yaml")
+    resolve_kubeconfig "${INSTALL_FOLDER}/config/global.yaml" "$ROOT_DIR"
 
     if [ "$DRY_RUN" = "true" ]; then
         log_warning "DRY_RUN=true: no changes will be made to the cluster, Quay or the nodes"
@@ -79,6 +79,37 @@ function main() {
     fi
 }
 
+
+# Resolve KUBECONFIG: existing KUBECONFIG env, then .kubeconfigPath from global.yaml,
+# then the default <workingDir>/ocp-cluster/auth/kubeconfig.
+# Prefers a candidate that can reach the cluster, else the first existing file.
+resolve_kubeconfig() {
+    local global_config="$1" root_dir="$2" config_kc="" candidate
+    local candidates=()
+
+    [ -n "${KUBECONFIG:-}" ] && candidates+=("$KUBECONFIG")
+    if [ -f "$global_config" ]; then
+        config_kc=$(yq -r '.kubeconfigPath // ""' "$global_config" 2>/dev/null || true)
+        { [ -n "$config_kc" ] && [ "$config_kc" != "null" ]; } && candidates+=("$config_kc")
+    fi
+    [ -n "$root_dir" ] && [ "$root_dir" != "null" ] && candidates+=("${root_dir}/ocp-cluster/auth/kubeconfig")
+
+    for candidate in "${candidates[@]}"; do
+        if [ -f "$candidate" ] && oc --kubeconfig "$candidate" whoami >/dev/null 2>&1; then
+            export KUBECONFIG="$candidate"
+            return 0
+        fi
+    done
+    for candidate in "${candidates[@]}"; do
+        if [ -f "$candidate" ]; then
+            export KUBECONFIG="$candidate"
+            return 0
+        fi
+    done
+
+    log_error "No kubeconfig found. Set KUBECONFIG, set .kubeconfigPath in ${global_config}, or place it at ${root_dir}/ocp-cluster/auth/kubeconfig"
+    exit 1
+}
 
 # Run a command, or only print it when DRY_RUN=true
 run() {
