@@ -93,27 +93,46 @@ function main() {
 }
 
 
-# Select the kubeconfig from the install's working directory (enclave:
-# ocp-cluster/auth/kubeconfig, Fusion HCI / BYO OpenShift: .kube/config).
+# Select the kubeconfig from the install itself: .kubeconfigPath in global.yaml,
+# then <workingDir>/ocp-cluster/auth/kubeconfig (enclave), then
+# <workingDir>/.kube/config (Fusion HCI / BYO OpenShift). Among the ones that
+# exist, prefer one that can reach the cluster, else the first one.
 # A KUBECONFIG from the environment is used only when none of those exists, so a
 # stale shell setting cannot redirect this script to another cluster.
 resolve_kubeconfig() {
-    local root_dir candidate
-    root_dir=$(yq -r '.workingDir // ""' "${INSTALL_FOLDER}/config/global.yaml" 2>/dev/null || true)
+    local global_config="${INSTALL_FOLDER}/config/global.yaml"
+    local root_dir config_kc candidate
+    local candidates=() existing=()
+    root_dir=$(yq -r '.workingDir // ""' "$global_config" 2>/dev/null || true)
+    config_kc=$(yq -r '.kubeconfigPath // ""' "$global_config" 2>/dev/null || true)
+    [ "$root_dir" = "null" ] && root_dir=""
+    [ "$config_kc" = "null" ] && config_kc=""
+
+    [ -n "$config_kc" ] && candidates+=("$config_kc")
     if [ -n "$root_dir" ]; then
-        for candidate in "$root_dir/ocp-cluster/auth/kubeconfig" "$root_dir/.kube/config"; do
-            if [ -f "$candidate" ]; then
+        candidates+=("$root_dir/ocp-cluster/auth/kubeconfig" "$root_dir/.kube/config")
+    fi
+    for candidate in "${candidates[@]}"; do
+        [ -f "$candidate" ] && existing+=("$candidate")
+    done
+
+    if [ "${#existing[@]}" -gt 0 ]; then
+        for candidate in "${existing[@]}"; do
+            if oc --kubeconfig "$candidate" --request-timeout=15s whoami >/dev/null 2>&1; then
                 export KUBECONFIG="$candidate"
                 log_info "Using kubeconfig $KUBECONFIG"
                 return 0
             fi
         done
+        export KUBECONFIG="${existing[0]}"
+        log_warning "No kubeconfig could authenticate with the cluster, using $KUBECONFIG"
+        return 0
     fi
     if [ -n "${KUBECONFIG:-}" ] && [ -f "$KUBECONFIG" ]; then
         log_info "Using KUBECONFIG from the environment: $KUBECONFIG"
         return 0
     fi
-    log_error "No kubeconfig found. Check workingDir in ${INSTALL_FOLDER}/config/global.yaml, or set KUBECONFIG"
+    log_error "No kubeconfig found. Check kubeconfigPath and workingDir in ${global_config}, or set KUBECONFIG"
     exit 1
 }
 
